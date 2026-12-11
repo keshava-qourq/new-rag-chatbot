@@ -30,3 +30,13 @@ NOT_SIGNED_IN = ApiError(
     status.HTTP_401_UNAUTHORIZED,
     "Sign in first.",
 )
+
+NOT_A_CONTENT_MANAGER = ApiError(
+    status.HTTP_403_FORBIDDEN,
+    "Only a content manager may do this.",
+)
+
+UNSUPPORTED_DOCUMENT_FORMAT = ApiError(
+    status.HTTP_400_BAD_REQUEST,
+    "Unsupported file format. Supported formats: PDF, Word, plain text, Markdown.",
+)

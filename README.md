@@ -40,3 +40,12 @@ Two ways to get a bearer token, both under `app/auth.py` / `app/routers/auth.py`
   US-009). Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID` and `ENTRA_REDIRECT_URI` in `.env` to
   point it at your tenant. `POST /auth/logout` revokes the session a callback opened;
   `GET /me` returns the signed-in user's profile and entitlements.
+
+### Documents (US-006)
+
+`POST /documents` (content managers only) stores an uploaded PDF, Word (`.docx`),
+plain text (`.txt`) or Markdown (`.md`) file under `DOCUMENT_STORAGE_DIR` (see
+`.env.example`), creates its record with a `processing` status, and queues it for
+background indexing so the request never waits on parsing a large file (NFR-001).
+`GET /documents` lists every document with its current status. An unsupported
+format is rejected with the list of supported ones.

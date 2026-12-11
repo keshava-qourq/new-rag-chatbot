@@ -20,6 +20,22 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
 
 
+class Document(Base):
+    """A file in the corpus (US-006): stored, queued for indexing, then indexed."""
+
+    __tablename__ = "documents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    format: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Where the file lives in the object store, relative to its bucket/root.
+    storage_key: Mapped[str] = mapped_column(String(512), nullable=False)
+    # "processing" (just uploaded, indexing queued) or "indexed" (NFR-001 ran it).
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="processing")
+    uploaded_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class UserSession(Base):
     """An opaque-token session, created at OIDC sign-in and revoked at sign-out (US-009)."""
 

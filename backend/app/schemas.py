@@ -56,3 +56,19 @@ class MeResponse(ApiModel):
     roles: list[str]
     is_admin: bool
     is_content_manager: bool
+
+
+class DocumentRead(ApiModel):
+    """A document in the corpus, as returned by POST /documents and GET /documents (US-006)."""
+
+    id: str
+    file_name: str
+    format: str
+    status: str
+    uploaded_at: str
+
+
+class DocumentListResponse(ApiModel):
+    """What GET /documents returns: every document the signed-in manager may see."""
+
+    documents: list[DocumentRead]
