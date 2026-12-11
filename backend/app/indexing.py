@@ -133,19 +133,31 @@ def chunk_text(text: str, chunk_size: int = CHUNK_SIZE) -> list[str]:
     return [normalized[i : i + chunk_size] for i in range(0, len(normalized), chunk_size)]
 
 
-def run_indexing(document_id: str) -> None:
+def run_indexing(document_id: str, session: object | None = None) -> None:
     """Parse, chunk and index `document_id`'s stored file (AC-011).
 
     Marks the document indexed once its chunks are written, or failed when its file
     cannot be parsed into any indexable text; it is left with no chunks either way, so
     a failed document is never used as a source in a chat answer. Runs in the
     background (NFR-001): never on the request that uploaded or replaced the file.
+
+    `session` lets the caller (the request handler that queued this as a background
+    task) hand over the very session/connection it used to create the document. That
+    matters under test: a test's database session holds its document inside one open
+    transaction that is never committed, so a *new* connection opened here (the
+    production default, below) would never see the row at all, and the document would
+    be stuck "processing" forever. In production a request's session is real and
+    already committed to the database by the time this runs, so a fresh connection
+    sees it just as well; passing the same session through costs nothing there and
+    fixes it under test. When no session is given (every unit test in
+    tests/unit/test_indexing.py, and any other caller), this opens and closes its own,
+    exactly as before.
     """
     from app.database import SessionLocal
     from app.models import Document, DocumentChunk
 
-    with SessionLocal() as session:
-        document = session.get(Document, document_id)
+    def _index_with(active_session) -> None:  # noqa: ANN001 - duck-typed Session
+        document = active_session.get(Document, document_id)
         if document is None:
             return
         try:
@@ -155,11 +167,13 @@ def run_indexing(document_id: str) -> None:
                 raise IndexingError(f"No indexable text found in {document.storage_key}")
         except IndexingError:
             document.status = DOCUMENT_STATUS_FAILED
-            session.commit()
+            active_session.commit()
             return
-        session.query(DocumentChunk).filter(DocumentChunk.document_id == document.id).delete()
+        active_session.query(DocumentChunk).filter(
+            DocumentChunk.document_id == document.id
+        ).delete()
         for index, chunk in enumerate(chunks):
-            session.add(
+            active_session.add(
                 DocumentChunk(
                     id=str(uuid4()),
                     document_id=document.id,
@@ -168,4 +182,11 @@ def run_indexing(document_id: str) -> None:
                 )
             )
         document.status = DOCUMENT_STATUS_INDEXED
-        session.commit()
+        active_session.commit()
+
+    if session is not None:
+        _index_with(session)
+        return
+
+    with SessionLocal() as owned_session:
+        _index_with(owned_session)

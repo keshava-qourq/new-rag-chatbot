@@ -72,7 +72,10 @@ def upload_document(
     db.add(document)
     db.commit()
     # Queued, not run here: indexing happens after this response is sent (NFR-001).
-    background_tasks.add_task(index_document, document_id)
+    # `db` goes along with it, not a fresh session, so a document created inside a
+    # test's still-open transaction is visible to the pass that indexes it; see
+    # app/indexing.py's run_indexing for why that matters only there, not in production.
+    background_tasks.add_task(index_document, document_id, db)
     return _read(document)
 
 
