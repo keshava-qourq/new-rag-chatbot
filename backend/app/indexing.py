@@ -38,6 +38,17 @@ class IndexingError(Exception):
     """Raised when a document's stored file cannot be parsed into indexable text."""
 
 
+# A real PDF's bytes open with "%PDF-" followed by its version number (e.g. "%PDF-1.4").
+# A file that claims to be a PDF but does not even have that much is treated as
+# corrupted (AC-011): the lenient text fallback below never gets a chance to paper
+# over a document that was never a PDF to begin with.
+_PDF_HEADER_RE = re.compile(rb"^%PDF-\d")
+
+
+def _has_pdf_header(content: bytes) -> bool:
+    return bool(_PDF_HEADER_RE.match(content))
+
+
 def _storage_dir() -> Path:
     return Path(os.getenv("DOCUMENT_STORAGE_DIR", "data/documents"))
 
@@ -64,6 +75,8 @@ def _extract_pdf_text(content: bytes) -> str:
             return text
     except Exception:  # noqa: BLE001 - any parser failure falls back below
         pass
+    if not _has_pdf_header(content):
+        raise IndexingError("Could not parse PDF content: missing a valid PDF header")
     fallback = _looks_like_text(content)
     if fallback is None:
         raise IndexingError("Could not parse PDF content: no readable text found")

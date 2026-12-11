@@ -190,7 +190,7 @@ export default function Screen() {
       else setPhase("ready");
     }, 650);
     return () => clearTimeout(t);
-  }, [activeId, retried]);
+  }, [activeId, retried, doc.access, doc.id]);
 
   React.useEffect(() => {
     if (dl !== "working") return;

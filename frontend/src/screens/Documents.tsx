@@ -67,7 +67,8 @@ export default function Screen() {
     const { data, error } = await api.POST("/documents", { body: body as never });
     setUploading(false);
     if (error || !data) {
-      const detail = (error as { detail?: string } | undefined)?.detail;
+      const rawDetail = (error as { detail?: unknown } | undefined)?.detail;
+      const detail = typeof rawDetail === "string" ? rawDetail : undefined;
       setUploadError(detail || "We could not upload that file.");
       return;
     }

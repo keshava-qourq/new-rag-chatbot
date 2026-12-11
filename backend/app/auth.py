@@ -128,6 +128,22 @@ def issue_token(user: User) -> str:
     return jwt.encode(claims, _SECRET, algorithm=_ALGORITHM)
 
 
+def decode_token(token: str) -> str | None:
+    """The signed-in user's primary key encoded in a password sign-in's JWT `token`,
+    or None when it is missing, malformed or expired.
+
+    Used by the SSO auth module's unified `current_user` dependency
+    (app/routers/auth.py), so every endpoint that only requires a signed-in user
+    accepts either an SSO session's opaque bearer token or this module's own JWT,
+    without either auth mechanism needing to know about the other's storage.
+    """
+    try:
+        claims = jwt.decode(token, _SECRET, algorithms=[_ALGORITHM])
+        return str(_KEY_COLUMN.type.python_type(claims["sub"]))
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+        return None
+
+
 def _refused() -> HTTPException:
     return HTTPException(
         status.HTTP_401_UNAUTHORIZED,

@@ -36,6 +36,7 @@ def _read(document: Document) -> DocumentRead:
 
 @router.post(
     "/documents",
+    status_code=201,
     responses={
         **NOT_SIGNED_IN.response(),
         **NOT_A_CONTENT_MANAGER.response(),

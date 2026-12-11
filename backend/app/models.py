@@ -55,6 +55,18 @@ class DocumentChunk(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
 
 
+class Conversation(Base):
+    """A chat thread (US-001's chat, used already by US-007 and US-009's tests):
+    one row per conversation a signed-in user starts with POST /chat/conversations.
+    """
+
+    __tablename__ = "conversations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class UserSession(Base):
     """An opaque-token session, created at OIDC sign-in and revoked at sign-out (US-009)."""
 

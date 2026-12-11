@@ -21,8 +21,11 @@ export default function Screen() {
   React.useEffect(() => {
     if (!isCallback) return undefined;
     let cancelled = false;
+    const code = searchParams.get("code") ?? "";
     void (async () => {
-      const { data, error } = await api.GET("/auth/callback");
+      const { data, error } = await api.GET("/auth/callback", {
+        params: { query: { code } },
+      });
       if (cancelled) return;
       if (error || !data) {
         setStatus("error");

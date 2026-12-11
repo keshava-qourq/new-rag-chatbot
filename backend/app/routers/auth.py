@@ -23,7 +23,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import ADMIN_ROLE, CONTENT_MANAGER_ROLE, STAFF_ROLE, upsert_sso_user
+from app.auth import ADMIN_ROLE, CONTENT_MANAGER_ROLE, STAFF_ROLE, decode_token, upsert_sso_user
 from app.database import get_db
 from app.errors import INVALID_AUTHORIZATION_CODE, NOT_SIGNED_IN
 from app.models import User, UserSession
@@ -140,20 +140,45 @@ def _current_session(
 
 
 def current_user(
-    session_row: Annotated[UserSession, Depends(_current_session)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
-    """The signed-in user (US-009's require-auth dependency). Add
-    `Depends(current_user)` to any route that only a signed-in user may call.
+    """The signed-in user, however they signed in (US-009's require-auth dependency):
+    an SSO session's opaque bearer token, or a password sign-in's JWT (app.auth, the
+    scaffold's own login, used by the test kit and by test code written before SSO
+    existed). Add `Depends(current_user)` to any route that only requires a signed-in
+    user; `_current_session` above stays the one `/auth/logout` uses, since revoking a
+    session needs the session row itself, not just whichever user it belongs to.
     """
-    user = db.get(User, session_row.user_id)
-    if user is None:
-        raise HTTPException(
-            NOT_SIGNED_IN.status_code,
-            NOT_SIGNED_IN.message,
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return user
+    refused = HTTPException(
+        NOT_SIGNED_IN.status_code,
+        NOT_SIGNED_IN.message,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if credentials is None:
+        raise refused
+    token = credentials.credentials
+    session_row = db.scalars(
+        select(UserSession).where(UserSession.token_hash == _hash(token))
+    ).first()
+    if session_row is not None:
+        now = datetime.now(UTC)
+        expires_at = session_row.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=UTC)
+        if session_row.revoked_at is None and expires_at >= now:
+            user = db.get(User, session_row.user_id)
+            if user is not None:
+                return user
+        # A session token that is revoked, expired or whose user vanished is
+        # refused outright: it is clearly a session token, not a JWT to fall back on.
+        raise refused
+    key = decode_token(token)
+    if key is not None:
+        user = db.get(User, key)
+        if user is not None:
+            return user
+    raise refused
 
 
 @router.get(
