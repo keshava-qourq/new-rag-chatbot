@@ -5,161 +5,70 @@
 <!-- sdlc:auto:start narrative -->
 ## Overview
 
-### ARCH-OVERVIEW · approved · source: architecture:summary
+### ARCH-001 · approved · source: architecture:summary
 
-Overall approved (v1) architecture for a permission-aware RAG chatbot serving an energy utility's internal staff and field crews, with retrieval strictly filtered by role entitlements and all data kept in a North American AWS region.
+Permission-aware RAG chatbot: S3-stored documents are parsed/embedded by a Redis-driven background worker into pgvector/PostgreSQL; a FastAPI backend handles SSO, retrieval, and streaming Azure OpenAI answers to a React SPA, filtered by role entitlements, with a NERC-CIP-oriented audit log.
 
-Content managers upload PDF/Word/text/Markdown to S3; a Redis-queued background worker parses, chunks, embeds (OpenAI embeddings) and stores vectors with pgvector in PostgreSQL 16 alongside metadata, role/team tags, users, conversation history and a tamper-resistant NERC-CIP audit log. Staff sign in via Microsoft Entra ID (OIDC); FastAPI 0.115 issues a server-side session and opaque bearer token. A React 19 SPA sends that token on every call, streams grounded answers token-by-token from Azure OpenAI, and shows clickable citations. Every vector query is filtered by the signed-in user's role entitlements so restricted grid/asset documents never reach unentitled users, and the bot answers honestly when nothing relevant is found.
+Content managers upload PDF/Word/text/Markdown into S3; background worker (Redis queue) parses, chunks, embeds (OpenAI embeddings) and stores vectors with pgvector in PostgreSQL 16, alongside metadata, role/team tags, users, conversation history, and a tamper-resistant audit log. Staff sign in via Microsoft Entra ID (OIDC); FastAPI 0.115 issues a server-side session and opaque bearer token. React 19 SPA sends Authorization: Bearer on every call, streams grounded answers token-by-token from Azure OpenAI with clickable citations. Every vector query is filtered by the signed-in user's role entitlements so restricted documents never reach unentitled users; honest no-answer when nothing relevant is found. All data stays in a North American AWS region for residency/critical-infrastructure expectations.
 
-### ARCH-COMP-FRONTEND · approved · source: architecture:component:frontend
+### ARCH-002 · approved · source: architecture:components
 
-Chat Web App: a React 19 responsive SPA handling sign-in redirect, streaming chat with citations, conversation history, and document-management screens.
+Eight components: React SPA, FastAPI API, Python/RQ indexing worker, PostgreSQL+pgvector, Redis queue, S3 document store, Azure OpenAI (LLM), OpenAI embeddings, and Microsoft Entra ID.
 
-Responsive single-page app for all staff; content managers and admins additionally get document management screens. Streams answers token-by-token and renders clickable citations across devices.
+- frontend: Chat Web App (React 19) -- sign-in redirect, streaming chat with citations, conversation history, document management screens.
+- api: RAG API (FastAPI 0.115) -- OIDC callback/session tokens, permission-aware retrieval and generation, document CRUD, role/entitlement management, audit logging.
+- worker: Indexing Worker (Python RQ) -- consumes Redis queue, downloads from S3, parses/chunks, embeds, writes to PostgreSQL, updates status.
+- postgres: PostgreSQL 16 + pgvector -- single source of truth: users, roles, assignments, document metadata/tags, chunks/embeddings, conversation history, audit log; permission filter and vector search run in one query.
+- redis: Indexing Queue (Redis 7) -- holds background jobs so uploads never block chat.
+- s3: Document Store (Amazon S3) -- durable original-file storage in North American bucket for citation links.
+- azure_openai: Azure OpenAI (LLM) -- grounded answer generation under US no-training/no-retention agreement.
+- openai_embeddings: OpenAI Embeddings -- chunk/query vectorization, deployed in same Azure OpenAI US resource.
+- entra_id: Microsoft Entra ID -- organisation SSO (OIDC), supplies role/group claims.
 
-**Related:** ARCH-CP-QA, ARCH-CP-SSO
+### ARCH-003 · approved · source: architecture:critical_paths
 
-### ARCH-COMP-API · approved · source: architecture:component:api
+Three critical paths: permission-aware Q&A, document upload/background indexing, and SSO sign-in with opaque session tokens.
 
-RAG API: FastAPI 0.115 service serving the REST/streaming API.
+1. Permission-aware question answering: resolves user roles, embeds the query, runs a single pgvector similarity search filtered to entitled documents, streams a grounded answer with citations if passages found, otherwise an honest no-answer; full interaction written to audit log.
+2. Document upload and background indexing: API validates format, stores original in S3, creates document row (status processing), enqueues indexing job; worker parses, chunks, embeds, writes vectors, sets status indexed or failed.
+3. SSO sign-in with opaque session token: unauthenticated user redirected to Entra ID; callback validates OIDC token, maps role/group claims (or falls back to admin-assigned roles), creates server-side session, returns opaque bearer token; sign-out, expiry or deactivation revokes the session server-side.
 
-Responsibilities: OIDC login callback and opaque session tokens, permission-aware retrieval and answer generation, document CRUD, role/entitlement management, and audit logging.
+**Related:** US-001, US-013, US-006, US-007, US-009, US-010
 
-**Related:** ARCH-CP-QA, ARCH-CP-UPLOAD, ARCH-CP-SSO, ARCH-DATA-MODEL, ARCH-API-SURFACE
+### ARCH-004 · approved · source: architecture:entities
 
-### ARCH-COMP-WORKER · approved · source: architecture:component:worker
+Ten core entities covering users/roles, documents/chunks, conversations/messages, sessions, and the audit log.
 
-Indexing Worker: Python RQ background consumer on the same FastAPI 0.115 codebase, processing the Redis indexing queue.
+users(id, oidc_subject, email, display_name, is_active, created_at); roles(id, name, is_admin, is_content_manager, description); user_roles(id, user_id, role_id, source, assigned_at); documents(id, title, file_type, s3_key, status, version, uploaded_by, created_at, updated_at); document_entitlements(id, document_id, role_id); document_chunks(id, document_id, chunk_index, content, embedding, page_ref); conversations(id, user_id, title, created_at); messages(id, conversation_id, role, content, citations, created_at); sessions(id, user_id, token_hash, expires_at, revoked_at, created_at); audit_log(id, user_id, event_type, query_text, answer_text, document_ids, created_at).
 
-Downloads uploaded files from S3, parses/chunks PDF/Word/text/Markdown, calls the embeddings model, writes chunks and vectors to PostgreSQL, and updates indexing status.
+### ARCH-005 · approved · source: architecture:endpoints
 
-**Related:** ARCH-CP-UPLOAD
+17 REST/streaming endpoints covering auth, chat, document management, admin role/entitlement management, and audit review.
 
-### ARCH-COMP-POSTGRES · approved · source: architecture:component:postgres
+Auth: GET /auth/login, GET /auth/callback, POST /auth/logout, GET /me.
+Chat: POST/GET /chat/conversations, GET /chat/conversations/{id}/messages, POST /chat/conversations/{id}/messages (streams grounded answer or honest no-answer, filtered to entitled documents, writes audit record).
+Documents: POST /documents (content managers only), GET /documents, PUT /documents/{id} (replace & re-index), DELETE /documents/{id}.
+Admin: POST /documents/{id}/entitlements, GET /admin/users, POST /admin/users/{id}/roles, POST /admin/users/{id}/deactivate.
+Audit: GET /audit (authorised reviewers only, read-only).
 
-PostgreSQL 16 with pgvector is the single source of truth for users, roles, assignments, document metadata/role-team tags, chunks and embeddings, conversation history and the audit log.
+### ARCH-006 · approved · source: architecture:deployment_nodes
 
-Permission filter and vector search run in one query, so sensitive data cannot leak across a separate search system.
+All compute and data nodes run in North American AWS regions (or managed SaaS equivalents), with RDS and S3 encrypted at rest.
 
-**Related:** ARCH-CP-QA, ARCH-CP-UPLOAD, ARCH-DATA-MODEL
-
-### ARCH-COMP-REDIS · approved · source: architecture:component:redis
-
-Indexing Queue: Redis 7 holds background indexing/re-indexing jobs.
-
-Decouples uploads from chat so uploads never block chat requests.
-
-**Related:** ARCH-CP-UPLOAD
-
-### ARCH-COMP-S3 · approved · source: architecture:component:s3
-
-Document Store: Amazon S3, North American bucket, durable storage of original uploaded files.
-
-Citations link back to the real source file stored here.
-
-**Related:** ARCH-CP-UPLOAD
-
-### ARCH-COMP-AZURE-OPENAI · approved · source: architecture:component:azure_openai
-
-Azure OpenAI generates grounded answers from retrieved passages.
-
-Operated under a US no-training/no-retention agreement.
-
-**Related:** ARCH-CP-QA
-
-### ARCH-COMP-OPENAI-EMBEDDINGS · approved · source: architecture:component:openai_embeddings
-
-OpenAI Embeddings turns document chunks and queries into vectors.
-
-Deployed as the embeddings model in the same Azure OpenAI US resource as the LLM.
-
-**Related:** ARCH-CP-UPLOAD, ARCH-CP-QA
-
-### ARCH-COMP-ENTRA-ID · approved · source: architecture:component:entra_id
-
-Microsoft Entra ID provides organisation SSO (OIDC) for staff.
-
-Authenticates staff and supplies role/group claims that are mapped to entitlements.
-
-**Related:** ARCH-CP-SSO
-
-### ARCH-CP-QA · approved · source: architecture:critical_path:permission-aware-qa
-
-Permission-aware question answering: a signed-in user's question is embedded and matched only against entitled documents, with a grounded streamed answer or an honest no-answer.
-
-The API resolves the user's roles, embeds the query, runs a single pgvector similarity search filtered to entitled documents. If passages are found it streams a grounded answer from Azure OpenAI with citations; otherwise it returns an honest no-answer. The full interaction is written to the audit log.
-
-**Related:** ARCH-COMP-API, ARCH-COMP-POSTGRES, ARCH-COMP-AZURE-OPENAI, ARCH-COMP-OPENAI-EMBEDDINGS
-
-### ARCH-CP-UPLOAD · approved · source: architecture:critical_path:document-upload-indexing
-
-Document upload and background indexing: a content manager's upload is validated, stored, queued and asynchronously parsed/embedded/indexed.
-
-The API validates the format, stores the original in S3, creates a document row with status processing, and enqueues an indexing job. The worker parses and chunks the file, embeds the chunks, writes vectors to pgvector, and sets status indexed or failed.
-
-**Related:** ARCH-COMP-API, ARCH-COMP-S3, ARCH-COMP-REDIS, ARCH-COMP-WORKER, ARCH-COMP-POSTGRES, ARCH-COMP-OPENAI-EMBEDDINGS
-
-### ARCH-CP-SSO · approved · source: architecture:critical_path:sso-sign-in
-
-SSO sign-in with opaque session token: unauthenticated users are redirected to Entra ID; on callback the API issues an opaque bearer token backed by a server-side session.
-
-The API validates the OIDC token, maps role/group claims (or falls back to admin-assigned roles), creates a server-side session, and returns an opaque bearer token the SPA stores and sends on every call. Sign-out, expiry or deactivation revokes the session server-side.
-
-**Related:** ARCH-COMP-API, ARCH-COMP-ENTRA-ID, ARCH-COMP-FRONTEND
-
-### ARCH-DATA-MODEL · approved · source: architecture:entities
-
-Approved data model spans identity, content, chat and audit concerns in a single PostgreSQL database.
-
-Entities: users (id, oidc_subject, email, display_name, is_active, created_at); roles (id, name, is_admin, is_content_manager, description); user_roles (id, user_id, role_id, source, assigned_at); documents (id, title, file_type, s3_key, status, version, uploaded_by, created_at, updated_at); document_entitlements (id, document_id, role_id); document_chunks (id, document_id, chunk_index, content, embedding, page_ref); conversations (id, user_id, title, created_at); messages (id, conversation_id, role, content, citations, created_at); sessions (id, user_id, token_hash, expires_at, revoked_at, created_at); audit_log (id, user_id, event_type, query_text, answer_text, document_ids, created_at).
-
-**Related:** ARCH-COMP-POSTGRES
-
-### ARCH-API-SURFACE · approved · source: architecture:endpoints
-
-16 REST/streaming endpoints cover auth, chat, document management, entitlements, admin and audit review.
-
-Auth: GET /auth/login, GET /auth/callback, POST /auth/logout, GET /me. Chat: POST/GET /chat/conversations, GET /chat/conversations/{id}/messages (owner-only), POST /chat/conversations/{id}/messages (streams grounded answer/citations or honest no-answer, entitlement-filtered, audit-logged). Documents (content managers only unless noted): POST /documents (upload, stores to S3, status processing, enqueues indexing), GET /documents (manager-scoped list with status), PUT /documents/{id} (new version, supersedes and re-indexes), DELETE /documents/{id} (removes from S3 and chunks). POST /documents/{id}/entitlements (admins only, assigns roles/teams). Admin: GET /admin/users, POST /admin/users/{id}/roles, POST /admin/users/{id}/deactivate (revokes all sessions immediately). Audit: GET /audit (authorised reviewers only, read-only).
-
-**Related:** ARCH-COMP-API
-
-### ARCH-DEPLOYMENT · approved · source: architecture:deployment_nodes
-
-Approved deployment topology places all first-party compute and data stores in a North American AWS region, with managed SaaS for identity and Azure OpenAI in a US region under a no-training/no-retention agreement.
-
-SPA Host: static React 19 build on S3 + CloudFront (or equivalent), browser-delivered. API Service: FastAPI 0.115 on Python 3.12/Uvicorn container, AWS ECS/Fargate, North America. Indexing Worker: RQ worker on shared Python 3.12 container, AWS, North America. PostgreSQL: Amazon RDS for PostgreSQL 16 with pgvector, North America, encrypted at rest. Redis: redis:7-alpine container or ElastiCache, North America. S3 Bucket: US/Canada region, encrypted at rest, private. Azure OpenAI: LLM + embeddings deployments in a US region, no-training/no-retention agreement. Entra ID: managed SaaS identity provider.
-
-**Related:** ARCH-COMP-FRONTEND, ARCH-COMP-API, ARCH-COMP-WORKER, ARCH-COMP-POSTGRES, ARCH-COMP-REDIS, ARCH-COMP-S3, ARCH-COMP-AZURE-OPENAI, ARCH-COMP-ENTRA-ID
-
-### ARCH-TECH-FRONTEND · approved · source: architecture:technology:Frontend
-
-React 19 chosen over Vue/Angular for the responsive SPA.
-
-Delivers a responsive SPA that streams answers token-by-token, keeps scrollback of saved conversations, and renders clickable citations across phone, tablet and desktop browsers (NFR-009). Reads the API base URL from VITE_API_BASE_URL and sends Authorization: Bearer on every call.
-
-**Related:** NFR-009
-
-### ARCH-TECH-BACKEND · approved · source: architecture:technology:Backend
-
-FastAPI 0.115 chosen over Django REST Framework/Flask for the RAG orchestration and streaming API.
-
-Hosts chunking, embeddings, permission-aware retrieval and LLM calls in Python's document/LLM ecosystem; serves a streaming API to the React UI; uses async to handle hundreds-to-low-thousands of staff. Also runs the OIDC callback, session issuance and audit logging.
-
-### ARCH-TECH-DATABASE · approved · source: architecture:technology:Database
-
-PostgreSQL 16 chosen over MySQL or MongoDB+separate vector DB.
-
-One database holds users, roles, document metadata/tags, conversation history and the NERC-CIP audit log; with pgvector it also stores embeddings so the permission filter and vector search run in a single query, preventing sensitive grid data from leaking across a separate search system (US-013).
-
-**Related:** US-013
-
-### ARCH-TECH-CLOUD · approved · source: architecture:technology:Cloud
-
-AWS chosen over Azure/GCP as the governed North American cloud.
-
-Mature US/Canada regions pin documents (S3), embeddings and audit logs (RDS PostgreSQL) and the application in one governed North American environment with the account controls, encryption, logging and network isolation a NERC-CIP audit expects (NFR-007).
+SPA Host: static React 19 build on S3+CloudFront or equivalent. API Service: FastAPI on Python 3.12/Uvicorn, AWS ECS/Fargate, North America. Indexing Worker: RQ worker, same codebase, Python 3.12 container, AWS North America. PostgreSQL: Amazon RDS for PostgreSQL 16 with pgvector, North America, encrypted at rest. Redis: redis:7-alpine (or ElastiCache), North America. S3 Bucket: US/Canada region, encrypted at rest, private. Azure OpenAI: US region, no-training/no-retention agreement, hosts LLM + embeddings deployments. Entra ID: managed SaaS identity provider.
 
 **Related:** NFR-007
+
+### ARCH-007 · approved · source: architecture:technology_decisions
+
+Rationale recorded for each major technology choice, each with alternatives considered.
+
+Frontend: React 19 (alt: Vue, Angular) -- streams answers token-by-token, scrollback history, clickable citations, responsive across devices (NFR-009); reads VITE_API_BASE_URL, sends Authorization: Bearer.
+Backend: FastAPI 0.115 (alt: Django REST Framework, Flask) -- hosts RAG orchestration, async streaming API, handles OIDC callback/session/audit logging.
+Database: PostgreSQL 16 (alt: MySQL, MongoDB + separate vector DB) -- single DB for users/roles/metadata/history/audit plus pgvector embeddings, enabling single-query permission-aware retrieval (US-013).
+Cloud: AWS (alt: Azure, GCP) -- mature US/Canada regions pin S3, RDS and app together with governance/encryption/logging/network isolation expected for a NERC-CIP audit (NFR-007).
+
+**Related:** NFR-009, US-013, NFR-007
 <!-- sdlc:auto:end narrative -->
 
 <!-- sdlc:auto:start building-blocks -->

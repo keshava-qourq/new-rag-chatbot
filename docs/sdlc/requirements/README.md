@@ -7,156 +7,147 @@
 
 ### REQ-TECH-001 · approved · source: requirements:technology_stack
 
-Product owner approved an exact technology stack: FastAPI backend, AWS cloud, PostgreSQL 16 (with pgvector), and React 19 frontend. Design must use exactly these, no substitutions.
+Product owner approved an exact technology stack: FastAPI backend, AWS cloud, PostgreSQL 16 (with pgvector), React 19 frontend. No substitutions permitted.
 
-- Backend: FastAPI 0.115 -- hosts the RAG orchestration (chunking PDFs/Word docs, calling the embedding model, filtering retrieval by role entitlements, calling the LLM) in Python, serving the React chat UI; async design handles hundreds-to-low-thousands of concurrent staff.
-- Cloud: AWS -- mature US/Canada regions let all data (documents, embeddings, chat history, audit logs) be pinned to North America for residency and NERC-CIP expectations, with account controls, logging and network isolation; hosts PostgreSQL, S3 and the app together.
-- Database: PostgreSQL 16 -- single database holds users, roles, role assignments, document metadata/tags, per-user conversation history and the NERC-CIP audit log; with pgvector it also stores embeddings so access rules and the search index live together, enabling permission-aware retrieval in one query.
-- Frontend: React 19 -- builds the responsive chat interface (streaming answers, scrollback of saved conversations, clickable citations) usable on phone, tablet and desktop; large hiring pool supports long-term maintenance.
+Backend: FastAPI 0.115 -- hosts RAG orchestration (chunking, embeddings, permission-aware retrieval, LLM calls) in Python, serves async streaming API to React. Cloud: AWS -- pins documents, embeddings, chat history and audit logs in North American regions for residency/NERC-CIP expectations; hosts PostgreSQL, S3 and the app together. Database: PostgreSQL 16 -- single store for users, roles, document metadata/tags, conversation history, audit log, and (via pgvector) embeddings, enabling permission-aware retrieval in one query. Frontend: React 19 -- responsive SPA for streaming chat, scrollback history, clickable citations across phone/tablet/desktop; large hiring pool for long-term maintenance.
+
+**Related:** NFR-007, NFR-009
 
 ### REQ-SVC-001 · approved · source: requirements:services
 
-Approved runtime services: pgvector, Azure OpenAI, OpenAI embeddings, Amazon S3, Redis queue, and Microsoft Entra ID for SSO. Required env/API keys enumerated.
+Approved runtime services: pgvector, Azure OpenAI (LLM), OpenAI embeddings, Amazon S3, Redis queue, and Microsoft Entra ID for SSO.
 
-- Vector store: pgvector (in PostgreSQL), known -- embeddings stored alongside permission data so retrieval filters by role in one query.
-- AI provider: Azure OpenAI, SaaS (env AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, OPENAI_API_VERSION) -- generates grounded answers; US region with no-training/no-retention commitment.
-- Embeddings: OpenAI embeddings, SaaS (env OPENAI_API_KEY) -- turns documents into vectors; deployed within same Azure OpenAI US resource to stay under one no-training, US-resident agreement.
-- File storage: Amazon S3, SaaS (env AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, S3_BUCKET) -- stores original uploaded files in a US/Canada bucket for citations and residency.
-- Queue: Redis, container redis:7-alpine -- runs document parsing/re-indexing in background so uploads don't block chat.
-- Auth: Microsoft Entra ID (Azure AD), custom (env OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_ISSUER_URL) -- staff SSO (SAML/OIDC), maps roles/teams for permission-aware retrieval and audit trail.
-All API keys needed: AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_ISSUER_URL, OPENAI_API_KEY, OPENAI_API_VERSION, REDIS_URL, S3_BUCKET (store actual values only as secrets, never in documentation, e.g. <azure-openai-api-key>, <s3-bucket-name>).
+- Vector store: pgvector inside PostgreSQL -- keeps permission filter and vector search in one query, in-region.
+- AI provider: Azure OpenAI (env AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, OPENAI_API_VERSION) -- generates grounded answers; US region, no-training/no-retention commitment.
+- Embeddings: OpenAI embeddings (env OPENAI_API_KEY) -- deployed within the same Azure OpenAI US resource so all document text stays under one provider agreement.
+- File storage: Amazon S3 (env AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, S3_BUCKET) -- durable original-file storage in a US/Canada bucket for citation links.
+- Queue: Redis (container redis:7-alpine) -- backs background parsing/indexing so uploads don't block chat.
+- Auth: Microsoft Entra ID (Azure AD) (env OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_ISSUER_URL) -- staff SSO (SAML/OIDC), supplies role/team claims driving entitlements and audit trail.
+All required API keys: AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_ISSUER_URL, OPENAI_API_KEY, OPENAI_API_VERSION, REDIS_URL, S3_BUCKET.
+
+**Related:** NFR-007, NFR-008, NFR-001
 
 ### REQ-SCOPE-001 · approved · source: requirements:scope
 
-Delivery scope is lightweight: a document Q&A chatbot with upload/indexing, citations, and permission-aware retrieval. Offline use and native mobile apps are explicitly out of scope.
+Scope is a lightweight, document-grounded Q&A chatbot with upload/indexing and permission-aware retrieval; explicitly excludes offline use and native mobile apps.
 
-In scope: conversational chat interface for natural-language questions; answers grounded strictly in indexed documents; source citations/links; honest 'no relevant document found' response; document upload by content managers; automatic indexing into vector store; document management (view, replace, delete); per-user saved/revisitable conversation history; staff SSO; Azure OpenAI for answer generation; OpenAI embeddings for indexing/retrieval; Amazon S3 for file storage; PDF, Word, plain text and Markdown upload support.
+In scope: conversational chat; answers grounded strictly in indexed documents; source citations/links; honest no-relevant-document response; document upload by content managers (PDF/Word/text/Markdown); automatic indexing; document management (view/replace/delete); per-user saved conversation history; staff SSO; Azure OpenAI for generation; OpenAI embeddings for indexing/retrieval; Amazon S3 file storage.
 Out of scope: offline/no-connectivity use at remote sites; native mobile app (iOS/Android).
+Regulatory note (for human confirmation, not legal advice): this is a document Q&A tool only -- it performs no SCADA/operational actions, handles no customer/meter/billing data, and takes no outage-management actions, which keeps it outside most NERC CIP/IEC 62443 operational-system obligations; confirm this boundary is acceptable to compliance.
 
-### REQ-FEAT-001 · approved · source: requirements:functional:Sign-in & access
+### REQ-FEAT-001 · approved · source: requirements:feature:Sign-in & access
 
-Staff authenticate via organisation SSO; no content is reachable without signing in; sessions end on expiry, sign-out, or account deactivation.
+Staff authenticate via organisation SSO before reaching any page; sessions end on expiry, sign-out, or deactivation.
 
 - Sign in with organisation SSO (SAML/OIDC) using existing corporate identity; valid identity is authenticated and granted access.
-- Sign-in required for every page: unauthenticated users are redirected to sign in before reaching any chat or document page.
-- Sessions end on expiry, sign-out or deactivation: expired or signed-out sessions require re-authentication; deactivating an account ends all existing sessions for that user immediately.
+- Sign-in required for every page: unauthenticated users are redirected to sign in before any chat or document page is reachable.
+- Sessions end on expiry, sign-out, or account deactivation; deactivation immediately ends all existing sessions for that user, requiring re-authentication.
+Regulatory note: critical-infrastructure access control expectations (e.g. NERC CIP, IEC 62443) typically require hardened access and session controls -- confirm this satisfies the applicable control set.
 
-**Related:** REQ-FEAT-005
+### REQ-FEAT-002 · approved · source: requirements:feature:Asking questions
 
-### REQ-FEAT-002 · approved · source: requirements:functional:Asking questions
+Core chat experience: ask questions, get answers grounded only in entitled documents, with citations and an honest no-answer fallback.
 
-Users ask natural-language questions and get answers grounded only in documents they're entitled to see, with citations, and an honest no-answer response when nothing relevant is found.
+- Ask a question in chat: signed-in user types a natural-language question and receives an answer drawn from documents they're entitled to see; an in-progress indicator shows while generating.
+- Answers grounded in documents only: derived solely from retrieved passages of entitled, indexed documents; no facts introduced beyond that content.
+- Source citations and links: each answer lists source document(s) as links/references; selecting a citation opens the source if the user is entitled.
+- Honest no-answer response: when no entitled document is relevant, the bot states it could not find relevant information rather than inventing an answer.
 
-- Ask a question in chat: signed-in user submits a question, receives an answer drawn from entitled documents; in-progress indicator shown while generating.
-- Answers grounded in documents only: answers derived only from retrieved passages of indexed documents the user may see; no facts introduced beyond retrieved content.
-- Source citations and links: each answer lists the source document(s) as links/references; selecting a citation opens the source document if the user is entitled.
-- Honest no-answer response: when no entitled document is relevant, bot states it could not find relevant information rather than inventing an answer.
+### REQ-FEAT-003 · approved · source: requirements:feature:Conversation history
 
-**Related:** REQ-FEAT-005
+Each user's conversations are saved and can be revisited, visible only to that user.
 
-### REQ-FEAT-003 · approved · source: requirements:functional:Conversation history
+- Saved personal conversation history: conversations saved and reopenable later, showing past questions, answers and citations. A user sees only their own conversations in their history.
 
-Each user's conversations are saved and can be reopened later, visible only to that user.
+### REQ-FEAT-004 · approved · source: requirements:feature:Managing documents
 
-- Saved personal conversation history: conversations saved and reopenable, showing past questions, answers and citations.
-- A user sees only their own conversations in their history; no other user's conversations are visible.
+Content managers upload, view, replace and delete documents; uploads are validated by format and automatically indexed with visible status.
 
-### REQ-FEAT-004 · approved · source: requirements:functional:Managing documents
+- Upload documents into the corpus: content manager uploads PDF/Word/plain text/Markdown; file is stored, queued for indexing, and appears in the document list; unsupported formats are rejected with a message naming supported formats.
+- Automatic indexing with status: uploaded documents are indexed automatically without a manual step; document list shows status (processing/indexed/failed); content becomes answerable once indexed.
+- View, replace and delete documents: content manager can view/replace/delete; replacing supersedes old content and auto re-indexes; deleting removes it from storage and future answers. Users without content-management rights cannot upload, replace or delete.
 
-Content managers upload, view, replace and delete documents in PDF/Word/text/Markdown; uploads are auto-indexed with visible status; non-content-managers cannot modify the corpus.
+### REQ-FEAT-005 · approved · source: requirements:feature:Roles & permissions
 
-- Upload documents into the corpus: authorised content manager uploads PDF, Word, plain text or Markdown; file is stored, queued for indexing, and appears in the document list; unsupported formats are rejected with a message naming supported formats.
-- Automatic indexing with status: uploads are indexed automatically without a manual step and become answerable once indexing completes; document list shows status (processing, indexed, failed).
-- View, replace and delete documents: content manager can view, replace (supersedes and re-indexes) and delete (removes from storage, no longer used in future answers) documents; users without content-management rights cannot upload, replace or delete documents.
+Roles come from the identity provider (or manual admin assignment); documents are tagged to roles/teams; retrieval and answers strictly respect each user's entitlements.
 
-### REQ-FEAT-005 · approved · source: requirements:functional:Roles & permissions
+- Assign roles to users: roles applied from IdP role/group claims at sign-in; where the IdP supplies no usable role, an admin can manually assign one.
+- Assign documents to roles or teams: admin tags each document to one or more roles/teams so only matching entitled users may receive answers from or access it.
+- Permission-aware retrieval: documents restricted to roles a user lacks are excluded from retrieval and never appear in that user's answers or citations; two users with different entitlements asking the same question get answers drawn only from what each is entitled to see.
+Regulatory note: aligns with segregation/hardened-access expectations typical of critical-infrastructure environments (e.g. NERC CIP, IEC 62443) given sensitive grid/asset document handling -- confirm entitlement model meets the applicable control requirements.
 
-Roles come from the identity provider's claims (with manual admin fallback); documents are tagged to roles/teams; retrieval and answers strictly respect each user's entitlements.
+### REQ-FEAT-006 · approved · source: requirements:feature:Audit & compliance
 
-- Assign roles to users: roles applied from identity provider's role/group claims at sign-in; admin can manually assign a role when the identity provider supplies none usable.
-- Assign documents to roles or teams: admin assigns each document to one or more roles/teams via tags or groups so only matching entitled users may access/receive answers from it.
-- Permission-aware retrieval: documents restricted to roles a user lacks are excluded from retrieval and never appear in that user's answers or citations; two users with different entitlements asking the same question get answers drawn only from documents each is entitled to see.
+Every Q&A interaction is audit-logged and reviewable only by authorised reviewers; the tool is explicitly scoped out of operational/SCADA and customer/billing functions.
 
-**Related:** REQ-FEAT-004
-
-### REQ-FEAT-006 · approved · source: requirements:functional:Audit & compliance
-
-Every Q&A interaction is logged for audit review, and the tool is explicitly scoped away from any operational (SCADA/meter/billing/outage) functions.
-
-- Audit log of activity: every question-and-answer interaction creates an audit record (who asked, query, answer, documents accessed, timestamp); authorised reviewers can review records; ordinary users cannot edit them.
-- Keep the tool within scope: system only answers from documents, performs no SCADA or operational actions, handles no customer/meter/billing data, and carries out no outage-management actions.
+- Audit log of activity: every question-and-answer interaction creates an audit record (who asked, query, answer, documents accessed, timestamp); authorised reviewers can review; ordinary users cannot edit.
+- Keep the tool within scope: answers only from documents, no SCADA/operational actions, no customer/meter/billing data handling, no outage-management actions.
+Regulatory note: NERC CIP -- audit controls (tamper-resistant logging of access to sensitive information) is the applicable control family here; confirm log retention/review process meets the utility's compliance obligations.
 
 ### NFR-001 · approved · source: requirements:NFR-001
 
-[performance] Document parsing, indexing and re-indexing run in the background on upload or replace, so large-manual indexing never freezes chat requests.
+[performance] Indexing runs in the background so chat requests are never blocked by document parsing/re-indexing.
 
-Target: indexing never blocks or slows a concurrent chat request for field crew or staff.
-
-**Related:** REQ-FEAT-004
+Document parsing, indexing and re-indexing run in the background on upload or replace, so indexing even a large manual never freezes or slows a chat request.
 
 ### NFR-002 · approved · source: requirements:NFR-002
 
-[scalability] System must comfortably support a single utility's workforce and a modest document corpus, not high-volume or public load.
+[scalability] Must comfortably support a single utility's workforce and a modest document corpus, not public/high-volume load.
 
-Target: hundreds to low thousands of internal users; thousands of documents. Note: this is a lighter scale than typical high-volume utility time-series/metering workloads flagged for the domain -- confirm this target reflects the intended user base.
+Target: hundreds to low thousands of internal users and thousands of documents.
 
 ### NFR-003 · approved · source: requirements:NFR-003
 
-[security] Sessions expire at configured expiry; sign-out or account deactivation immediately ends sessions, requiring re-authentication.
+[security] Sessions expire and can be revoked immediately on sign-out or deactivation.
 
-Critical-infrastructure security rules (NERC CIP / IEC 62443): hardened access and session controls. Aligns with segregation/hardened-access expectations for critical-infrastructure-adjacent systems -- for human confirmation, not legal advice.
-
-**Related:** REQ-FEAT-001
+Sessions expire at configured expiry; sign-out or account deactivation immediately ends that user's sessions, requiring re-authentication to continue.
+Regulatory note: NERC CIP / IEC 62443 -- hardened access and session control.
 
 ### NFR-004 · approved · source: requirements:NFR-004
 
-[security] Any local credential, where it exists, is stored only in hashed form, never in plain text.
+[security] Any local credential must be stored only in hashed form, never plain text.
 
-Critical-infrastructure security rules: hardened credential storage. Applies if any local (non-SSO) credential is ever introduced; current design relies on Entra ID SSO.
+Where any local credential exists, passwords are stored only in hashed form.
+Regulatory note: NERC CIP -- credential/access control hardening.
 
 ### NFR-005 · approved · source: requirements:NFR-005
 
-[privacy] Each user can see only their own saved conversations; no cross-user visibility of conversation history.
+[privacy] Conversation history is visible only to its owner; no cross-user visibility.
 
-Data-protection law for data that can reveal behaviour (analogous to consumption-data sensitivity) -- confirm whether conversation content itself is treated as sensitive personal data under applicable law.
-
-**Related:** REQ-FEAT-003
+Each user can see only their own saved conversations; no user can view another user's conversation history.
 
 ### NFR-006 · approved · source: requirements:NFR-006
 
-[compliance] Audit records of queries, answers and document-access events are tamper-resistant: not editable by ordinary users, reviewable only by authorised reviewers.
+[compliance] Audit records of queries, answers and document access cannot be edited by ordinary users; review restricted to authorised reviewers.
 
-NERC CIP: audit controls. Explicitly stated by the input as in keeping with North American critical-infrastructure security expectations (NERC CIP) -- for human compliance confirmation, not legal advice.
-
-**Related:** REQ-FEAT-006
+Explicitly stated "in keeping with North American critical-infrastructure security expectations (NERC CIP)".
+Regulatory note: NERC CIP -- audit controls, tamper-resistant logging.
 
 ### NFR-007 · approved · source: requirements:NFR-007
 
-[compliance] All data (documents, embeddings, chat history, audit logs) must be hosted in a North American region; LLM/embedding provider must offer US data residency with no-training/no-retention guarantee.
+[compliance] All data must be hosted in North America; the LLM/embedding provider must offer US residency with no-training/no-retention guarantees.
 
-NERC CIP / data-protection law: data residency and critical-infrastructure data handling. Driven architecture choice of AWS North American regions and Azure OpenAI US region -- for human compliance confirmation, not legal advice.
-
-**Related:** REQ-TECH-001, REQ-SVC-001
+Documents, embeddings, chat history and audit logs must be hosted in a North American region; provider must offer US data residency with no-training and no-retention guarantee.
+Regulatory note: NERC CIP / data-residency expectations for critical-infrastructure data -- confirm region pinning (AWS + Azure OpenAI US) satisfies this for the specific utility's regulator.
 
 ### NFR-008 · approved · source: requirements:NFR-008
 
-[privacy] (Accepted risk) Document and query content is sent to the external hosted LLM/embedding provider at index and query time, relying on the provider's US residency and no-training/no-retention guarantee rather than self-hosting.
+[privacy] (Accepted risk) Document and query content is sent to the external hosted LLM/embedding provider at index and query time.
 
-Data-protection law for sensitive content sent to a third party: accepted risk, explicitly flagged by the input as a known trade-off rather than a self-hosted/on-prem model -- for human compliance confirmation, not legal advice.
-
-**Related:** NFR-007
+Accepted risk: relies on the provider's US data-residency and no-training/no-retention guarantee rather than a self-hosted or on-premises model.
+Regulatory note: data-protection/critical-infrastructure data handling -- confirm this accepted risk is formally sign-off by compliance, given grid/asset document sensitivity.
 
 ### NFR-009 · approved · source: requirements:NFR-009
 
-[usability] Web interface must be readable and usable on phone, tablet and desktop browsers, with layout adapting per screen size.
+[usability] Must be responsive and usable across phone, tablet and desktop browsers.
 
-Supports field crews (mobile) and office staff (desktop) asking questions and viewing answers/citations on any device.
+The web interface must be readable and usable on a phone browser at mobile screen size, and adapt layout appropriately on tablet and desktop, so field crews and office staff can ask questions and view answers/citations on any device.
 
 ### NFR-010 · approved · source: requirements:NFR-010
 
-[availability] (Accepted risk) Offline or no-connectivity use is out of scope; the application is not expected to function without connectivity.
+[availability] (Accepted risk) Online-only; offline/no-connectivity use is explicitly out of scope.
 
-High availability and tested incident response is a typical NFR for this domain, but this requirement explicitly accepts online-only operation and defers offline/no-connectivity support -- confirm this trade-off against field-connectivity realities.
+Offline or no-connectivity use is out of scope; the application is not expected to function without connectivity, consistent with an assumption of reliable field connectivity.
 <!-- sdlc:auto:end narrative -->
 
 <!-- sdlc:auto:start summary -->
