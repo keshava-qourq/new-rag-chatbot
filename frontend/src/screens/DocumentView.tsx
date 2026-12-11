@@ -1,5 +1,5 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import React from "react";
 
 import * as UI from "@/lib/ui";
@@ -7,9 +7,8 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label, Separator, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Check, X, ChevronRight, Clock, Download, ArrowLeft, AlertCircle, CheckCircle } = Icons;
 
 const MY_ROLES = ["Field Operations", "Storm Response"];
@@ -21,20 +20,17 @@ const CONVO = {
 
 const ANSWER = [
   {
-    text:
-      "A 230 kV breaker left in lockout stays open until the line patrol reports the right-of-way clear and the control centre logs a clearance number.",
+    text: "A 230 kV breaker left in lockout stays open until the line patrol reports the right-of-way clear and the control centre logs a clearance number.",
     cite: "doc-4821",
     n: 1,
   },
   {
-    text:
-      "During a declared winter storm event the storm desk holds reclose authority, so the field crew waits for its call before switching.",
+    text: "During a declared winter storm event the storm desk holds reclose authority, so the field crew waits for its call before switching.",
     cite: "doc-7730",
     n: 2,
   },
   {
-    text:
-      "Anyone racking the breaker at the terminal needs arc flash PPE at category 3 or above.",
+    text: "Anyone racking the breaker at the terminal needs arc flash PPE at category 3 or above.",
     cite: "doc-5102",
     n: 3,
   },
@@ -194,7 +190,7 @@ export default function Screen() {
       else setPhase("ready");
     }, 650);
     return () => clearTimeout(t);
-  }, [activeId, retried]);
+  }, [activeId, retried, doc.access, doc.id]);
 
   React.useEffect(() => {
     if (dl !== "working") return;
@@ -204,7 +200,7 @@ export default function Screen() {
 
   const q = query.trim().toLowerCase();
   const passages = doc.passages.filter(
-    (p) => !q || p.content.toLowerCase().includes(q) || String(p.page).includes(q)
+    (p) => !q || p.content.toLowerCase().includes(q) || String(p.page).includes(q),
   );
 
   const text = "#e9f1fc";
@@ -244,7 +240,12 @@ export default function Screen() {
           type="button"
           onClick={() => navigate("chat")}
           className="np mb-6 inline-flex items-center gap-2 px-3 py-2 text-sm"
-          style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.13)", color: text, borderRadius: 999 }}
+          style={{
+            background: "transparent",
+            border: "1px solid rgba(255,255,255,0.13)",
+            color: text,
+            borderRadius: 999,
+          }}
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back to the answer
@@ -258,17 +259,33 @@ export default function Screen() {
             >
               {doc.title}
             </h1>
-            <ul className="mt-4 flex flex-wrap items-center gap-2" style={{ fontVariantNumeric: "tabular-nums" }}>
-              <li className="px-3 py-1 text-xs font-semibold" style={pill}>{doc.file_type}</li>
-              <li className="px-3 py-1 text-xs font-semibold" style={pill}>Version {doc.version}</li>
+            <ul
+              className="mt-4 flex flex-wrap items-center gap-2"
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              <li className="px-3 py-1 text-xs font-semibold" style={pill}>
+                {doc.file_type}
+              </li>
+              <li className="px-3 py-1 text-xs font-semibold" style={pill}>
+                Version {doc.version}
+              </li>
               <li
                 className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold"
-                style={{ ...pill, color: doc.status === "Indexed" ? brand.primaryColor : brand.accentColor }}
+                style={{
+                  ...pill,
+                  color: doc.status === "Indexed" ? brand.primaryColor : brand.accentColor,
+                }}
               >
-                {doc.status === "Indexed" ? <Check size={13} aria-hidden="true" /> : <Clock size={13} aria-hidden="true" />}
+                {doc.status === "Indexed" ? (
+                  <Check size={13} aria-hidden="true" />
+                ) : (
+                  <Clock size={13} aria-hidden="true" />
+                )}
                 {doc.status}
               </li>
-              <li className="px-3 py-1 text-xs" style={{ ...pill, color: muted }}>{doc.indexed_note}</li>
+              <li className="px-3 py-1 text-xs" style={{ ...pill, color: muted }}>
+                {doc.indexed_note}
+              </li>
             </ul>
           </div>
 
@@ -310,8 +327,8 @@ export default function Screen() {
                 {dl === "working"
                   ? "Fetching the original from secure storage."
                   : dl === "ready"
-                  ? doc.file + " is in your downloads."
-                  : "Stored as " + doc.file}
+                    ? doc.file + " is in your downloads."
+                    : "Stored as " + doc.file}
               </p>
             </div>
           ) : null}
@@ -330,13 +347,19 @@ export default function Screen() {
                     <button
                       type="button"
                       onClick={() => setActiveId(part.cite)}
-                      aria-label={"Open source " + part.n + ", " + (DOCS.find((d) => d.id === part.cite) || {}).title}
+                      aria-label={
+                        "Open source " +
+                        part.n +
+                        ", " +
+                        (DOCS.find((d) => d.id === part.cite) || {}).title
+                      }
                       className="np mr-1.5 inline-flex h-5 min-w-[20px] items-center justify-center px-1 align-super text-[11px] font-bold"
                       style={{
                         borderRadius: 999,
                         fontVariantNumeric: "tabular-nums",
                         color: activeId === part.cite ? "#05101f" : brand.primaryColor,
-                        background: activeId === part.cite ? brand.primaryColor : "rgba(34,211,238,0.14)",
+                        background:
+                          activeId === part.cite ? brand.primaryColor : "rgba(34,211,238,0.14)",
                         border: "1px solid rgba(34,211,238,0.35)",
                       }}
                     >
@@ -351,34 +374,66 @@ export default function Screen() {
             </section>
 
             {phase === "loading" ? (
-              <section aria-busy="true" aria-label="Loading document passages" className="space-y-4 p-5 sm:p-6" style={glass}>
+              <section
+                aria-busy="true"
+                aria-label="Loading document passages"
+                className="space-y-4 p-5 sm:p-6"
+                style={glass}
+              >
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="np-sk space-y-3" style={{ animationDelay: i * 0.12 + "s" }}>
-                    <div className="h-3 w-28 rounded-full" style={{ background: "rgba(255,255,255,0.14)" }} />
-                    <div className="h-4 w-full rounded-full" style={{ background: "rgba(255,255,255,0.09)" }} />
-                    <div className="h-4 w-[82%] rounded-full" style={{ background: "rgba(255,255,255,0.09)" }} />
+                  <div
+                    key={i}
+                    className="np-sk space-y-3"
+                    style={{ animationDelay: i * 0.12 + "s" }}
+                  >
+                    <div
+                      className="h-3 w-28 rounded-full"
+                      style={{ background: "rgba(255,255,255,0.14)" }}
+                    />
+                    <div
+                      className="h-4 w-full rounded-full"
+                      style={{ background: "rgba(255,255,255,0.09)" }}
+                    />
+                    <div
+                      className="h-4 w-[82%] rounded-full"
+                      style={{ background: "rgba(255,255,255,0.09)" }}
+                    />
                   </div>
                 ))}
-                <p className="text-sm" style={{ color: muted }}>Opening the cited passage.</p>
+                <p className="text-sm" style={{ color: muted }}>
+                  Opening the cited passage.
+                </p>
               </section>
             ) : null}
 
             {phase === "error" ? (
-              <section className="np-in p-6" style={{ ...glass, border: "1px solid rgba(232,121,249,0.4)" }} role="alert">
-                <h2 className="flex items-center gap-2 text-lg font-bold" style={{ fontFamily: brand.fontHeading }}>
+              <section
+                className="np-in p-6"
+                style={{ ...glass, border: "1px solid rgba(232,121,249,0.4)" }}
+                role="alert"
+              >
+                <h2
+                  className="flex items-center gap-2 text-lg font-bold"
+                  style={{ fontFamily: brand.fontHeading }}
+                >
                   <AlertCircle size={18} aria-hidden="true" style={{ color: brand.accentColor }} />
                   The file did not come back from storage
                 </h2>
                 <p className="mt-2 text-sm leading-6" style={{ color: muted, maxWidth: "60ch" }}>
-                  Secure storage timed out while reading {doc.file}. The passage text is cached, so the answer and its
-                  citation are unaffected. Try again, or open it from Documents.
+                  Secure storage timed out while reading {doc.file}. The passage text is cached, so
+                  the answer and its citation are unaffected. Try again, or open it from Documents.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Button
                     type="button"
                     onClick={() => setRetried(true)}
                     className="np px-4 py-2.5 text-sm font-bold"
-                    style={{ borderRadius: brand.radius, border: "none", color: "#05101f", background: brand.primaryColor }}
+                    style={{
+                      borderRadius: brand.radius,
+                      border: "none",
+                      color: "#05101f",
+                      background: brand.primaryColor,
+                    }}
                   >
                     Try again
                   </Button>
@@ -386,7 +441,12 @@ export default function Screen() {
                     type="button"
                     onClick={() => navigate("documents")}
                     className="np px-4 py-2.5 text-sm"
-                    style={{ borderRadius: brand.radius, background: "transparent", border: "1px solid rgba(255,255,255,0.13)", color: text }}
+                    style={{
+                      borderRadius: brand.radius,
+                      background: "transparent",
+                      border: "1px solid rgba(255,255,255,0.13)",
+                      color: text,
+                    }}
                   >
                     Open Documents
                   </Button>
@@ -395,16 +455,23 @@ export default function Screen() {
             ) : null}
 
             {phase === "denied" ? (
-              <section className="np-in p-6" style={{ ...glass, border: "1px solid rgba(232,121,249,0.4)" }}>
+              <section
+                className="np-in p-6"
+                style={{ ...glass, border: "1px solid rgba(232,121,249,0.4)" }}
+              >
                 <h2 className="text-lg font-bold" style={{ fontFamily: brand.fontHeading }}>
                   This document is outside your entitlements
                 </h2>
                 <p className="mt-2 text-sm leading-6" style={{ color: muted, maxWidth: "62ch" }}>
-                  "{doc.title}" is restricted to {doc.entitlements.join(" and ")}. You hold {MY_ROLES.join(" and ")}, so
-                  its passages were left out of retrieval and were never used in your answer.
+                  "{doc.title}" is restricted to {doc.entitlements.join(" and ")}. You hold{" "}
+                  {MY_ROLES.join(" and ")}, so its passages were left out of retrieval and were
+                  never used in your answer.
                 </p>
                 {requested ? (
-                  <p className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 text-sm" style={{ ...pill, color: brand.primaryColor }}>
+                  <p
+                    className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 text-sm"
+                    style={{ ...pill, color: brand.primaryColor }}
+                  >
                     <CheckCircle size={15} aria-hidden="true" />
                     Request sent to Dana Whitfield, grid records.
                   </p>
@@ -413,7 +480,12 @@ export default function Screen() {
                     type="button"
                     onClick={() => setRequested(true)}
                     className="np mt-5 px-4 py-2.5 text-sm font-bold"
-                    style={{ borderRadius: brand.radius, border: "none", color: "#05101f", background: brand.primaryColor }}
+                    style={{
+                      borderRadius: brand.radius,
+                      border: "none",
+                      color: "#05101f",
+                      background: brand.primaryColor,
+                    }}
                   >
                     Request access from Dana Whitfield
                   </Button>
@@ -424,7 +496,11 @@ export default function Screen() {
             {phase === "ready" ? (
               <section aria-labelledby="passages-h" className="space-y-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <h2 id="passages-h" className="text-lg font-bold" style={{ fontFamily: brand.fontHeading }}>
+                  <h2
+                    id="passages-h"
+                    className="text-lg font-bold"
+                    style={{ fontFamily: brand.fontHeading }}
+                  >
                     Retrieved passages
                   </h2>
                   <div className="w-full sm:w-72">
@@ -449,9 +525,17 @@ export default function Screen() {
                 </div>
 
                 {doc.status === "Reindexing" ? (
-                  <p className="flex items-start gap-2 px-4 py-3 text-xs leading-5" style={{ ...pill, color: muted, borderRadius: brand.radius }}>
-                    <Clock size={14} aria-hidden="true" style={{ color: brand.accentColor, marginTop: 2 }} />
-                    Version 4 is still indexing. You are reading version 3, the version the answer was drawn from.
+                  <p
+                    className="flex items-start gap-2 px-4 py-3 text-xs leading-5"
+                    style={{ ...pill, color: muted, borderRadius: brand.radius }}
+                  >
+                    <Clock
+                      size={14}
+                      aria-hidden="true"
+                      style={{ color: brand.accentColor, marginTop: 2 }}
+                    />
+                    Version 4 is still indexing. You are reading version 3, the version the answer
+                    was drawn from.
                   </p>
                 ) : null}
 
@@ -464,7 +548,12 @@ export default function Screen() {
                         type="button"
                         onClick={() => setQuery("")}
                         className="np px-4 py-2.5 text-sm font-bold"
-                        style={{ borderRadius: brand.radius, border: "none", color: "#05101f", background: brand.primaryColor }}
+                        style={{
+                          borderRadius: brand.radius,
+                          border: "none",
+                          color: "#05101f",
+                          background: brand.primaryColor,
+                        }}
                       >
                         Clear the search
                       </Button>
@@ -488,18 +577,29 @@ export default function Screen() {
                           <span
                             aria-hidden="true"
                             className="absolute inset-y-0 left-0 w-[3px]"
-                            style={{ background: `linear-gradient(180deg, ${brand.primaryColor}, ${brand.accentColor})` }}
+                            style={{
+                              background: `linear-gradient(180deg, ${brand.primaryColor}, ${brand.accentColor})`,
+                            }}
                           />
                         ) : null}
-                        <div className="flex flex-wrap items-center gap-3" style={{ fontVariantNumeric: "tabular-nums" }}>
+                        <div
+                          className="flex flex-wrap items-center gap-3"
+                          style={{ fontVariantNumeric: "tabular-nums" }}
+                        >
                           <span className="text-xs font-semibold" style={{ color: muted }}>
                             Passage {p.chunk}
                           </span>
-                          <span className="px-2.5 py-0.5 text-xs" style={pill}>Page {p.page}</span>
+                          <span className="px-2.5 py-0.5 text-xs" style={pill}>
+                            Page {p.page}
+                          </span>
                           {p.cited ? (
                             <span
                               className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-bold"
-                              style={{ borderRadius: 999, color: "#05101f", background: brand.accentColor }}
+                              style={{
+                                borderRadius: 999,
+                                color: "#05101f",
+                                background: brand.accentColor,
+                              }}
                             >
                               <Check size={12} aria-hidden="true" />
                               Cited as source {doc.n}
@@ -551,11 +651,19 @@ export default function Screen() {
                         </span>
                         <span className="min-w-0">
                           <span className="block text-sm font-semibold leading-5">{d.title}</span>
-                          <span className="mt-1 block text-xs" style={{ color: muted, fontVariantNumeric: "tabular-nums" }}>
+                          <span
+                            className="mt-1 block text-xs"
+                            style={{ color: muted, fontVariantNumeric: "tabular-nums" }}
+                          >
                             {d.file_type}, version {d.version}, page {d.page}
                           </span>
                         </span>
-                        <ChevronRight size={16} aria-hidden="true" className="ml-auto mt-1 shrink-0" style={{ color: muted }} />
+                        <ChevronRight
+                          size={16}
+                          aria-hidden="true"
+                          className="ml-auto mt-1 shrink-0"
+                          style={{ color: muted }}
+                        />
                       </button>
                     </li>
                   );
@@ -575,9 +683,17 @@ export default function Screen() {
                   type="button"
                   onClick={() => setActiveId(d.id)}
                   className="np mt-2 flex w-full items-start gap-2 px-3 py-3 text-left"
-                  style={{ borderRadius: brand.radius, border: "1px dashed rgba(255,255,255,0.18)" }}
+                  style={{
+                    borderRadius: brand.radius,
+                    border: "1px dashed rgba(255,255,255,0.18)",
+                  }}
                 >
-                  <AlertCircle size={15} aria-hidden="true" className="mt-0.5 shrink-0" style={{ color: brand.accentColor }} />
+                  <AlertCircle
+                    size={15}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0"
+                    style={{ color: brand.accentColor }}
+                  />
                   <span>
                     <span className="block text-sm font-semibold leading-5">{d.title}</span>
                     <span className="mt-1 block text-xs" style={{ color: muted }}>
@@ -623,7 +739,9 @@ export default function Screen() {
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt style={{ color: muted }}>Stored as</dt>
-                  <dd className="truncate" title={doc.file}>{doc.file}</dd>
+                  <dd className="truncate" title={doc.file}>
+                    {doc.file}
+                  </dd>
                 </div>
               </dl>
             </section>

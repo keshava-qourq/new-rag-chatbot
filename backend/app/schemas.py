@@ -30,3 +30,45 @@ class UserRead(ApiModel):
     id: str
     email: str
     role: str
+
+
+class AuthCallbackUser(ApiModel):
+    """The signed-in user, as embedded in the OIDC callback's response."""
+
+    id: str
+    display_name: str
+    roles: list[str]
+
+
+class AuthCallbackResponse(ApiModel):
+    """What GET /auth/callback returns once the OIDC code is validated."""
+
+    token: str
+    user: AuthCallbackUser
+
+
+class MeResponse(ApiModel):
+    """The signed-in user's profile and entitlements, returned by GET /me."""
+
+    id: str
+    email: str
+    display_name: str
+    roles: list[str]
+    is_admin: bool
+    is_content_manager: bool
+
+
+class DocumentRead(ApiModel):
+    """A document in the corpus, as returned by POST /documents and GET /documents (US-006)."""
+
+    id: str
+    file_name: str
+    format: str
+    status: str
+    uploaded_at: str
+
+
+class DocumentListResponse(ApiModel):
+    """What GET /documents returns: every document the signed-in manager may see."""
+
+    documents: list[DocumentRead]

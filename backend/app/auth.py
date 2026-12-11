@@ -29,6 +29,10 @@ from app.models import User
 
 ADMIN_ROLE = "admin"
 USER_ROLE = "user"
+# Roles an OIDC claim can map to (US-009). Kept alongside ADMIN_ROLE/USER_ROLE so every
+# role string the `users` table can hold lives in one place.
+CONTENT_MANAGER_ROLE = "content_manager"
+STAFF_ROLE = "staff"
 TOKEN_LIFETIME = timedelta(hours=12)
 
 _ALGORITHM = "HS256"
@@ -90,6 +94,29 @@ def ensure_user(session: Session, *, email: str, password: str, role: str) -> bo
     return True
 
 
+def upsert_sso_user(session: Session, *, email: str, display_name: str, role: str) -> User:
+    """The user for this SSO identity: made if new, refreshed with the IdP's latest claims
+    otherwise. Unlike `ensure_user`, this user never gets a password: SSO is the only way in.
+    """
+    user = find_user(session, email)
+    if user is None:
+        values: dict[str, Any] = {
+            "email": email,
+            "password_hash": None,
+            "role": role,
+            "display_name": display_name,
+        }
+        if _KEY_COLUMN.type.python_type is str:
+            values[_KEY] = str(uuid4())
+        user = User(**values)
+        session.add(user)
+    else:
+        user.role = role
+        user.display_name = display_name
+    session.flush()
+    return user
+
+
 def issue_token(user: User) -> str:
     now = datetime.now(UTC)
     claims = {
@@ -99,6 +126,22 @@ def issue_token(user: User) -> str:
         "exp": now + TOKEN_LIFETIME,
     }
     return jwt.encode(claims, _SECRET, algorithm=_ALGORITHM)
+
+
+def decode_token(token: str) -> str | None:
+    """The signed-in user's primary key encoded in a password sign-in's JWT `token`,
+    or None when it is missing, malformed or expired.
+
+    Used by the SSO auth module's unified `current_user` dependency
+    (app/routers/auth.py), so every endpoint that only requires a signed-in user
+    accepts either an SSO session's opaque bearer token or this module's own JWT,
+    without either auth mechanism needing to know about the other's storage.
+    """
+    try:
+        claims = jwt.decode(token, _SECRET, algorithms=[_ALGORITHM])
+        return str(_KEY_COLUMN.type.python_type(claims["sub"]))
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+        return None
 
 
 def _refused() -> HTTPException:
