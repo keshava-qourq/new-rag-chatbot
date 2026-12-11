@@ -46,3 +46,11 @@ export function clearSessionToken(): void {
     // Nothing to clear if storage was never reachable.
   }
 }
+
+// GET /auth/login (US-009) replies with a redirect to the identity provider, not JSON: the
+// Sign In screen sends the whole browser there with a full navigation rather than a call
+// through the generated client, so this is a URL to assign to `window.location`, not a
+// fetch.
+export function ssoLoginUrl(): string {
+  return `${API_BASE_URL.replace(/\/+$/, "")}/auth/login`;
+}

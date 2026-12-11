@@ -29,6 +29,10 @@ from app.models import User
 
 ADMIN_ROLE = "admin"
 USER_ROLE = "user"
+# Roles an OIDC claim can map to (US-009). Kept alongside ADMIN_ROLE/USER_ROLE so every
+# role string the `users` table can hold lives in one place.
+CONTENT_MANAGER_ROLE = "content_manager"
+STAFF_ROLE = "staff"
 TOKEN_LIFETIME = timedelta(hours=12)
 
 _ALGORITHM = "HS256"
@@ -88,6 +92,29 @@ def ensure_user(session: Session, *, email: str, password: str, role: str) -> bo
     session.add(User(**values))
     session.flush()
     return True
+
+
+def upsert_sso_user(session: Session, *, email: str, display_name: str, role: str) -> User:
+    """The user for this SSO identity: made if new, refreshed with the IdP's latest claims
+    otherwise. Unlike `ensure_user`, this user never gets a password: SSO is the only way in.
+    """
+    user = find_user(session, email)
+    if user is None:
+        values: dict[str, Any] = {
+            "email": email,
+            "password_hash": None,
+            "role": role,
+            "display_name": display_name,
+        }
+        if _KEY_COLUMN.type.python_type is str:
+            values[_KEY] = str(uuid4())
+        user = User(**values)
+        session.add(user)
+    else:
+        user.role = role
+        user.display_name = display_name
+    session.flush()
+    return user
 
 
 def issue_token(user: User) -> str:

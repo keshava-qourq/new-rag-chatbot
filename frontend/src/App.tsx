@@ -1,4 +1,4 @@
-import { NavLink, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import SignIn from "@/screens/SignIn";
 import Chat from "@/screens/Chat";
@@ -6,6 +6,17 @@ import DocumentView from "@/screens/DocumentView";
 import Documents from "@/screens/Documents";
 import AdminUsers from "@/screens/AdminUsers";
 import AuditLog from "@/screens/AuditLog";
+import { getSessionToken } from "@/lib/api";
+
+// Guards chat and document pages (US-009, AC-017): without a session token the
+// visitor is sent to sign in first, instead of the page they asked for.
+function RequireAuth() {
+  const location = useLocation();
+  if (!getSessionToken()) {
+    return <Navigate to="/sign-in" replace state={{ from: location }} />;
+  }
+  return <Outlet />;
+}
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -60,12 +71,14 @@ export default function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
-      <Route element={<Shell />}>
-        <Route path="/chat" element={<Chat />} />
-        <Route path="/document-view" element={<DocumentView />} />
-        <Route path="/documents" element={<Documents />} />
-        <Route path="/admin-users" element={<AdminUsers />} />
-        <Route path="/audit-log" element={<AuditLog />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<Shell />}>
+          <Route path="/chat" element={<Chat />} />
+          <Route path="/document-view" element={<DocumentView />} />
+          <Route path="/documents" element={<Documents />} />
+          <Route path="/admin-users" element={<AdminUsers />} />
+          <Route path="/audit-log" element={<AuditLog />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/sign-in" replace />} />
     </Routes>

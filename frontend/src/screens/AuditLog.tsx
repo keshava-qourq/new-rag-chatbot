@@ -8,9 +8,8 @@ import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { DataTable } from "@/blocks";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Label, Select, Switch, Badge, Table, Avatar, Separator, Stat, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Check, X, ChevronRight, User, FileText, AlertCircle } = Icons;
 
 // Audit Log - read-only compliance review of questions, answers and document access.
@@ -18,68 +17,116 @@ const GLASS = "rounded-[16px] border border-white/10 bg-white/[0.05] backdrop-bl
 
 const RECORDS = [
   {
-    id: "AL-7741", created_at: "11 Dec 2026, 09:42 EST", hoursAgo: 1,
-    user_name: "Dana Whitfield", user_role: "Field Operations", event: "Question answered",
+    id: "AL-7741",
+    created_at: "11 Dec 2026, 09:42 EST",
+    hoursAgo: 1,
+    user_name: "Dana Whitfield",
+    user_role: "Field Operations",
+    event: "Question answered",
     query_text: "What's the approved switching order for the Riverbend 25 kV recloser R-402?",
-    answer_text: "Open R-402 only after the Riverbend tie switch S-118 is confirmed open and tagged. The standard sequence is: verify SCADA indication, apply the hold-off tag, then operate locally with a second qualified worker present. Page 34 of the standard lists the full nine-step order.",
-    docs: [{ id: "doc-114", title: "Switching and Tagging Standard v7", page: "p. 34" }, { id: "doc-209", title: "Riverbend Feeder One-Line Notes", page: "p. 2" }],
+    answer_text:
+      "Open R-402 only after the Riverbend tie switch S-118 is confirmed open and tagged. The standard sequence is: verify SCADA indication, apply the hold-off tag, then operate locally with a second qualified worker present. Page 34 of the standard lists the full nine-step order.",
+    docs: [
+      { id: "doc-114", title: "Switching and Tagging Standard v7", page: "p. 34" },
+      { id: "doc-209", title: "Riverbend Feeder One-Line Notes", page: "p. 2" },
+    ],
   },
   {
-    id: "AL-7740", created_at: "11 Dec 2026, 09:18 EST", hoursAgo: 1,
-    user_name: "Marcus Okonkwo", user_role: "Transmission Line Crew", event: "Question answered",
+    id: "AL-7740",
+    created_at: "11 Dec 2026, 09:18 EST",
+    hoursAgo: 1,
+    user_name: "Marcus Okonkwo",
+    user_role: "Transmission Line Crew",
+    event: "Question answered",
     query_text: "Minimum approach distance for energised work at 230 kV",
-    answer_text: "For 230 kV phase-to-ground, the minimum approach distance for a qualified worker is 3 ft 6 in (1.07 m), and 5 ft 0 in (1.52 m) phase-to-phase. Distances assume a maximum transient overvoltage of 3.0 per unit.",
+    answer_text:
+      "For 230 kV phase-to-ground, the minimum approach distance for a qualified worker is 3 ft 6 in (1.07 m), and 5 ft 0 in (1.52 m) phase-to-phase. Distances assume a maximum transient overvoltage of 3.0 per unit.",
     docs: [{ id: "doc-061", title: "Electrical Safe Work Practices 2026", page: "Table 4" }],
   },
   {
-    id: "AL-7738", created_at: "11 Dec 2026, 08:55 EST", hoursAgo: 2,
-    user_name: "Priya Raghunathan", user_role: "Compliance", event: "Document opened",
+    id: "AL-7738",
+    created_at: "11 Dec 2026, 08:55 EST",
+    hoursAgo: 2,
+    user_name: "Priya Raghunathan",
+    user_role: "Compliance",
+    event: "Document opened",
     query_text: "",
-    answer_text: "Opened the source document from a citation in conversation \"CIP-008 reporting windows\".",
+    answer_text:
+      'Opened the source document from a citation in conversation "CIP-008 reporting windows".',
     docs: [{ id: "doc-077", title: "CIP-008 Incident Reporting Procedure", page: "p. 1" }],
   },
   {
-    id: "AL-7735", created_at: "10 Dec 2026, 17:31 EST", hoursAgo: 17,
-    user_name: "Jesse Cardinal", user_role: "Storm Response", event: "No match returned",
+    id: "AL-7735",
+    created_at: "10 Dec 2026, 17:31 EST",
+    hoursAgo: 17,
+    user_name: "Jesse Cardinal",
+    user_role: "Storm Response",
+    event: "No match returned",
     query_text: "Who's on call for the Fort Erie gas depot tonight?",
-    answer_text: "I couldn't find anything about Fort Erie on-call rosters in the documents you can see. Nothing was invented and no sources were used.",
+    answer_text:
+      "I couldn't find anything about Fort Erie on-call rosters in the documents you can see. Nothing was invented and no sources were used.",
     docs: [],
   },
   {
-    id: "AL-7731", created_at: "10 Dec 2026, 15:04 EST", hoursAgo: 19,
-    user_name: "Hannah Sorensen", user_role: "Substation Maintenance", event: "Question answered",
+    id: "AL-7731",
+    created_at: "10 Dec 2026, 15:04 EST",
+    hoursAgo: 19,
+    user_name: "Hannah Sorensen",
+    user_role: "Substation Maintenance",
+    event: "Question answered",
     query_text: "How often do we sample transformer oil on units above 100 MVA?",
-    answer_text: "Units rated above 100 MVA are sampled for dissolved gas every six months, and a full oil quality screen is run annually. A unit flagged after a through-fault moves to a 30-day sampling interval until two clean results.",
+    answer_text:
+      "Units rated above 100 MVA are sampled for dissolved gas every six months, and a full oil quality screen is run annually. A unit flagged after a through-fault moves to a 30-day sampling interval until two clean results.",
     docs: [{ id: "doc-142", title: "Transformer Oil Sampling SOP rev 4", page: "p. 11" }],
   },
   {
-    id: "AL-7726", created_at: "10 Dec 2026, 11:47 EST", hoursAgo: 22,
-    user_name: "Ray Delacroix", user_role: "Vegetation Management", event: "Question answered",
+    id: "AL-7726",
+    created_at: "10 Dec 2026, 11:47 EST",
+    hoursAgo: 22,
+    user_name: "Ray Delacroix",
+    user_role: "Vegetation Management",
+    event: "Question answered",
     query_text: "Clearance distance for trimming under 44 kV distribution",
-    answer_text: "Maintain 10 ft of radial clearance at the time of trim for 44 kV distribution in the rural zone, and 8 ft in urban rights-of-way where regrowth is cut on an 18-month cycle.",
+    answer_text:
+      "Maintain 10 ft of radial clearance at the time of trim for 44 kV distribution in the rural zone, and 8 ft in urban rights-of-way where regrowth is cut on an 18-month cycle.",
     docs: [{ id: "doc-095", title: "Vegetation Management Plan 2026", page: "s. 3.2" }],
   },
   {
-    id: "AL-7719", created_at: "9 Dec 2026, 16:22 EST", hoursAgo: 42,
-    user_name: "Alisha Grant", user_role: "Control Room Training", event: "No match returned",
+    id: "AL-7719",
+    created_at: "9 Dec 2026, 16:22 EST",
+    hoursAgo: 42,
+    user_name: "Alisha Grant",
+    user_role: "Control Room Training",
+    event: "No match returned",
     query_text: "Show me live load on the Westbrook interface right now",
-    answer_text: "I answer from indexed documents only. I have no connection to SCADA or operational systems, so I can't report live load.",
+    answer_text:
+      "I answer from indexed documents only. I have no connection to SCADA or operational systems, so I can't report live load.",
     docs: [],
   },
   {
-    id: "AL-7712", created_at: "9 Dec 2026, 08:09 EST", hoursAgo: 50,
-    user_name: "Tom Beaulieu", user_role: "Field Operations", event: "Document opened",
+    id: "AL-7712",
+    created_at: "9 Dec 2026, 08:09 EST",
+    hoursAgo: 50,
+    user_name: "Tom Beaulieu",
+    user_role: "Field Operations",
+    event: "Document opened",
     query_text: "",
-    answer_text: "Opened the source document from a citation in conversation \"Ice storm callout steps\".",
+    answer_text:
+      'Opened the source document from a citation in conversation "Ice storm callout steps".',
     docs: [{ id: "doc-038", title: "Storm Restoration Field Guide", page: "p. 7" }],
   },
 ];
 
 const LIVE_RECORD = {
-  id: "AL-7742", created_at: "11 Dec 2026, 09:58 EST", hoursAgo: 0,
-  user_name: "Grace Lemieux", user_role: "Metering Standards", event: "Question answered",
+  id: "AL-7742",
+  created_at: "11 Dec 2026, 09:58 EST",
+  hoursAgo: 0,
+  user_name: "Grace Lemieux",
+  user_role: "Metering Standards",
+  event: "Question answered",
   query_text: "Which seal colour do we use on a revenue meter after a field verification?",
-  answer_text: "A field-verified revenue meter gets a blue numbered seal, recorded against the meter ID in the verification log. Red seals are reserved for removals pending investigation.",
+  answer_text:
+    "A field-verified revenue meter gets a blue numbered seal, recorded against the meter ID in the verification log. Red seals are reserved for removals pending investigation.",
   docs: [{ id: "doc-183", title: "Revenue Metering Seal Procedure", page: "p. 4" }],
 };
 
@@ -122,8 +169,17 @@ export default function Screen() {
     created_at: r.created_at,
     user_name: r.user_name,
     event: r.event,
-    summary: r.query_text ? (r.query_text.length > 54 ? r.query_text.slice(0, 54) + "..." : r.query_text) : "Citation follow-through",
-    docs_label: r.docs.length === 0 ? "None" : r.docs.length === 1 ? "1 document" : r.docs.length + " documents",
+    summary: r.query_text
+      ? r.query_text.length > 54
+        ? r.query_text.slice(0, 54) + "..."
+        : r.query_text
+      : "Citation follow-through",
+    docs_label:
+      r.docs.length === 0
+        ? "None"
+        : r.docs.length === 1
+          ? "1 document"
+          : r.docs.length + " documents",
   }));
 
   const changeRange = (value) => {
@@ -138,14 +194,23 @@ export default function Screen() {
     if (on && !records.some((r) => r.id === LIVE_RECORD.id)) setRecords([LIVE_RECORD, ...records]);
   };
 
-  const ring = { "--tw-ring-color": brand.primaryColor, "--tw-ring-offset-color": brand.backgroundColor };
+  const ring = {
+    "--tw-ring-color": brand.primaryColor,
+    "--tw-ring-offset-color": brand.backgroundColor,
+  };
   const label = { color: brand.neutralColor };
 
   return (
     <div
       className="min-h-full px-4 py-8 sm:px-8"
-      style={{ backgroundColor: brand.backgroundColor, fontFamily: brand.fontBody, color: "#eaf2ff" }}
-      onKeyDown={(e) => { if (e.key === "Escape" && selectedId) setSelectedId(null); }}
+      style={{
+        backgroundColor: brand.backgroundColor,
+        fontFamily: brand.fontBody,
+        color: "#eaf2ff",
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && selectedId) setSelectedId(null);
+      }}
     >
       <style>{`
         @keyframes auditPanelIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -156,31 +221,69 @@ export default function Screen() {
       `}</style>
 
       <header className="mb-8 max-w-[70ch]">
-        <h1 className="text-[34px] font-bold leading-tight tracking-tight" style={{ fontFamily: brand.fontHeading }}>
+        <h1
+          className="text-[34px] font-bold leading-tight tracking-tight"
+          style={{ fontFamily: brand.fontHeading }}
+        >
           Audit log
         </h1>
-        <div className="mt-3 h-px w-28" style={{ background: "linear-gradient(90deg," + brand.primaryColor + "," + brand.accentColor + ")" }} />
+        <div
+          className="mt-3 h-px w-28"
+          style={{
+            background:
+              "linear-gradient(90deg," + brand.primaryColor + "," + brand.accentColor + ")",
+          }}
+        />
         <p className="mt-4 text-[15px] leading-relaxed" style={label}>
-          Every question asked, the answer returned, the documents it touched and the moment it happened. Written once, kept for seven years, visible to compliance reviewers only.
+          Every question asked, the answer returned, the documents it touched and the moment it
+          happened. Written once, kept for seven years, visible to compliance reviewers only.
         </p>
       </header>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-3" style={{ fontVariantNumeric: "tabular-nums" }}>
-        <Stat className={GLASS + " px-5 py-4"} label="Events, last 7 days" value="1,284" hint="Across 96 staff accounts" />
-        <Stat className={GLASS + " px-5 py-4"} label="Questions answered" value="912" hint="Each one cites its sources" />
-        <Stat className={GLASS + " px-5 py-4"} label="No-match replies" value="58" hint="Bot declined rather than guessed" />
+      <div
+        className="mb-8 grid gap-4 sm:grid-cols-3"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        <Stat
+          className={GLASS + " px-5 py-4"}
+          label="Events, last 7 days"
+          value="1,284"
+          hint="Across 96 staff accounts"
+        />
+        <Stat
+          className={GLASS + " px-5 py-4"}
+          label="Questions answered"
+          value="912"
+          hint="Each one cites its sources"
+        />
+        <Stat
+          className={GLASS + " px-5 py-4"}
+          label="No-match replies"
+          value="58"
+          hint="Bot declined rather than guessed"
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="lg:col-span-2" aria-labelledby="records-heading">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 id="records-heading" className="text-xl font-semibold" style={{ fontFamily: brand.fontHeading }}>Recorded events</h2>
-              <p className="mt-1 text-sm" style={label}>{visible.length} of {records.length} records in this window</p>
+              <h2
+                id="records-heading"
+                className="text-xl font-semibold"
+                style={{ fontFamily: brand.fontHeading }}
+              >
+                Recorded events
+              </h2>
+              <p className="mt-1 text-sm" style={label}>
+                {visible.length} of {records.length} records in this window
+              </p>
             </div>
             <div className="flex flex-wrap items-end gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="audit-range" className="text-xs font-medium" style={label}>Time window</Label>
+                <Label htmlFor="audit-range" className="text-xs font-medium" style={label}>
+                  Time window
+                </Label>
                 <Select
                   id="audit-range"
                   value={range}
@@ -192,32 +295,49 @@ export default function Screen() {
               </div>
               <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[16px] border border-white/10 bg-white/[0.04] px-4 text-sm">
                 <span className="font-medium">Live tail</span>
-                <Switch checked={live} onChange={(e) => toggleLive(e.target ? e.target.checked : e)} />
+                <Switch
+                  checked={live}
+                  onChange={(e) => toggleLive(e.target ? e.target.checked : e)}
+                />
               </label>
             </div>
           </div>
 
           <p className="mb-4 flex items-center gap-2 text-sm" style={label} role="status">
             <span
-              className={live ? "audit-live-dot inline-block h-2 w-2 rounded-full" : "inline-block h-2 w-2 rounded-full"}
+              className={
+                live
+                  ? "audit-live-dot inline-block h-2 w-2 rounded-full"
+                  : "inline-block h-2 w-2 rounded-full"
+              }
               style={{ backgroundColor: live ? brand.primaryColor : brand.neutralColor }}
               aria-hidden="true"
             />
-            {live ? "Live: new records appear as they are written." : "Paused. Newest record shown is " + records[0].created_at + "."}
+            {live
+              ? "Live: new records appear as they are written."
+              : "Paused. Newest record shown is " + records[0].created_at + "."}
           </p>
 
           {phase === "error" ? (
             <div className={GLASS + " p-6"} role="alert">
-              <h3 className="flex items-center gap-2 text-base font-semibold" style={{ fontFamily: brand.fontHeading }}>
+              <h3
+                className="flex items-center gap-2 text-base font-semibold"
+                style={{ fontFamily: brand.fontHeading }}
+              >
                 <AlertCircle size={18} aria-hidden="true" style={{ color: brand.accentColor }} />
                 The cold archive didn't answer
               </h3>
               <p className="mt-2 max-w-[60ch] text-sm leading-relaxed" style={label}>
-                Records older than 30 days live in the us-east-1 archive tier and it timed out after 20 seconds. Your time window and filters are kept. Try again, or narrow the window to the last 30 days.
+                Records older than 30 days live in the us-east-1 archive tier and it timed out after
+                20 seconds. Your time window and filters are kept. Try again, or narrow the window
+                to the last 30 days.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Button
-                  onClick={() => { setRetried(true); setPhase("loading"); }}
+                  onClick={() => {
+                    setRetried(true);
+                    setPhase("loading");
+                  }}
                   className="min-h-[44px] rounded-[16px] px-5 font-semibold focus-visible:ring-2 focus-visible:ring-offset-2"
                   style={{ ...ring, backgroundColor: brand.primaryColor, color: "#06142b" }}
                 >
@@ -234,7 +354,10 @@ export default function Screen() {
               </div>
             </div>
           ) : (
-            <div className={GLASS + " overflow-hidden"} style={{ fontVariantNumeric: "tabular-nums" }}>
+            <div
+              className={GLASS + " overflow-hidden"}
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
               <DataTable
                 columns={COLUMNS}
                 rows={rows}
@@ -242,26 +365,47 @@ export default function Screen() {
                 filterKey="event"
                 pageSize={6}
                 state={phase === "loading" ? "loading" : rows.length ? "ready" : "empty"}
-                emptyText={"No events were written in this window. Widen the time window or clear the search to see earlier activity."}
+                emptyText={
+                  "No events were written in this window. Widen the time window or clear the search to see earlier activity."
+                }
                 onRowClick={(r) => setSelectedId(r.id)}
               />
             </div>
           )}
 
           <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed" style={label}>
-            <Check size={16} aria-hidden="true" style={{ color: brand.primaryColor, marginTop: "2px" }} />
-            Audit records are append-only. Nobody, including admins, can edit or delete an entry. A signed export for an external audit is issued by a security administrator.
+            <Check
+              size={16}
+              aria-hidden="true"
+              style={{ color: brand.primaryColor, marginTop: "2px" }}
+            />
+            Audit records are append-only. Nobody, including admins, can edit or delete an entry. A
+            signed export for an external audit is issued by a security administrator.
           </p>
         </section>
 
         <aside className="space-y-6">
           {selected ? (
             <div className={GLASS + " audit-panel relative overflow-hidden p-5"} aria-live="polite">
-              <span className="absolute left-0 top-0 h-full w-[3px]" style={{ background: "linear-gradient(180deg," + brand.primaryColor + "," + brand.accentColor + ")" }} aria-hidden="true" />
+              <span
+                className="absolute left-0 top-0 h-full w-[3px]"
+                style={{
+                  background:
+                    "linear-gradient(180deg," + brand.primaryColor + "," + brand.accentColor + ")",
+                }}
+                aria-hidden="true"
+              />
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-semibold" style={{ fontFamily: brand.fontHeading }}>Record {selected.id}</h2>
-                  <p className="mt-1 text-sm" style={{ ...label, fontVariantNumeric: "tabular-nums" }}>{selected.created_at}</p>
+                  <h2 className="text-lg font-semibold" style={{ fontFamily: brand.fontHeading }}>
+                    Record {selected.id}
+                  </h2>
+                  <p
+                    className="mt-1 text-sm"
+                    style={{ ...label, fontVariantNumeric: "tabular-nums" }}
+                  >
+                    {selected.created_at}
+                  </p>
                 </div>
                 <Button
                   variant="ghost"
@@ -278,26 +422,44 @@ export default function Screen() {
                 <Avatar name={selected.user_name} />
                 <div>
                   <p className="text-sm font-medium">{selected.user_name}</p>
-                  <p className="text-xs" style={label}>{selected.user_role}</p>
+                  <p className="text-xs" style={label}>
+                    {selected.user_role}
+                  </p>
                 </div>
               </div>
 
               <Badge
                 className="mt-4 inline-flex rounded-full border px-3 py-1 text-xs font-semibold"
-                style={{ borderColor: brand.accentColor + "66", color: brand.accentColor, backgroundColor: brand.accentColor + "1A" }}
+                style={{
+                  borderColor: brand.accentColor + "66",
+                  color: brand.accentColor,
+                  backgroundColor: brand.accentColor + "1A",
+                }}
               >
                 {selected.event}
               </Badge>
 
-              <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide" style={label}>Query</h3>
-              <p className="mt-1.5 text-[15px] leading-relaxed">{selected.query_text || "No query. The user followed a citation from an earlier answer."}</p>
+              <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide" style={label}>
+                Query
+              </h3>
+              <p className="mt-1.5 text-[15px] leading-relaxed">
+                {selected.query_text ||
+                  "No query. The user followed a citation from an earlier answer."}
+              </p>
 
-              <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide" style={label}>Answer returned</h3>
+              <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide" style={label}>
+                Answer returned
+              </h3>
               <p className="mt-1.5 text-[15px] leading-relaxed">{selected.answer_text}</p>
 
-              <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide" style={label}>Documents accessed</h3>
+              <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide" style={label}>
+                Documents accessed
+              </h3>
               {selected.docs.length === 0 ? (
-                <p className="mt-1.5 text-sm leading-relaxed" style={label}>None. Nothing was retrieved, so no document content left the corpus for this request.</p>
+                <p className="mt-1.5 text-sm leading-relaxed" style={label}>
+                  None. Nothing was retrieved, so no document content left the corpus for this
+                  request.
+                </p>
               ) : (
                 <ul className="mt-2 space-y-2">
                   {selected.docs.map((d) => (
@@ -309,10 +471,23 @@ export default function Screen() {
                         style={ring}
                       >
                         <span className="flex items-center gap-2">
-                          <FileText size={16} aria-hidden="true" style={{ color: brand.primaryColor }} />
-                          <span>{d.title}<span className="block text-xs" style={label}>{d.id} · {d.page}</span></span>
+                          <FileText
+                            size={16}
+                            aria-hidden="true"
+                            style={{ color: brand.primaryColor }}
+                          />
+                          <span>
+                            {d.title}
+                            <span className="block text-xs" style={label}>
+                              {d.id} · {d.page}
+                            </span>
+                          </span>
                         </span>
-                        <ChevronRight size={16} aria-hidden="true" style={{ color: brand.neutralColor }} />
+                        <ChevronRight
+                          size={16}
+                          aria-hidden="true"
+                          style={{ color: brand.neutralColor }}
+                        />
                       </button>
                     </li>
                   ))}
@@ -329,7 +504,9 @@ export default function Screen() {
           )}
 
           <div className={GLASS + " p-5"}>
-            <h2 className="text-base font-semibold" style={{ fontFamily: brand.fontHeading }}>Where this data lives</h2>
+            <h2 className="text-base font-semibold" style={{ fontFamily: brand.fontHeading }}>
+              Where this data lives
+            </h2>
             <dl className="mt-4 space-y-3 text-sm">
               {[
                 ["Documents and files", "Amazon S3, us-east-1 (N. Virginia)"],
@@ -344,9 +521,14 @@ export default function Screen() {
                 </div>
               ))}
             </dl>
-            <div className="my-4"><Separator className="opacity-20" /></div>
+            <div className="my-4">
+              <Separator className="opacity-20" />
+            </div>
             <p className="text-sm leading-relaxed" style={label}>
-              Both providers are contracted for US data residency with no training and no retention on our content. Open assumption for review: question text and matched document passages are sent to Azure OpenAI at query time, and document text is sent to the embedding endpoint at index time. No on-prem model is in use.
+              Both providers are contracted for US data residency with no training and no retention
+              on our content. Open assumption for review: question text and matched document
+              passages are sent to Azure OpenAI at query time, and document text is sent to the
+              embedding endpoint at index time. No on-prem model is in use.
             </p>
             <Button
               variant="secondary"

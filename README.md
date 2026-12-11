@@ -29,3 +29,14 @@ pytest            # on PostgreSQL: see TESTING.md
 ruff check .
 ruff format .
 ```
+
+### Signing in
+
+Two ways to get a bearer token, both under `app/auth.py` / `app/routers/auth.py`:
+
+- `POST /auth/login` -- email and password, for the seeded test users (see `.env.example`'s
+  `BOOTSTRAP_ADMIN_*` and `SMOKE_TEST_*`). Part of the scaffold's test kit.
+- `GET /auth/login` then `GET /auth/callback` -- organisation SSO through Entra ID (OIDC,
+  US-009). Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID` and `ENTRA_REDIRECT_URI` in `.env` to
+  point it at your tenant. `POST /auth/logout` revokes the session a callback opened;
+  `GET /me` returns the signed-in user's profile and entitlements.
