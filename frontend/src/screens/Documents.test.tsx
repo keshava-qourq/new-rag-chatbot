@@ -75,7 +75,8 @@ describe("Documents", () => {
     await user.upload(input, makeFile("sop-114.pdf"));
 
     await waitFor(() => expect(screen.getByText("sop-114.pdf")).toBeInTheDocument());
-    expect(screen.getByText(/PDF · Queued for indexing/)).toBeInTheDocument();
+    expect(screen.getByText("PDF")).toBeInTheDocument();
+    expect(screen.getByText("Queued for indexing")).toBeInTheDocument();
     expect(mockedPost).toHaveBeenCalledWith(
       "/documents",
       expect.objectContaining({ body: expect.any(FormData) }),
@@ -108,5 +109,70 @@ describe("Documents", () => {
       ),
     );
     expect(screen.queryByText("evil.exe")).not.toBeInTheDocument();
+  });
+
+  it("[AC-012] shows each document's current indexing status in the document list", async () => {
+    mockedGet.mockResolvedValueOnce({
+      data: {
+        documents: [
+          {
+            id: crypto.randomUUID(),
+            fileName: "processing-doc.pdf",
+            format: "pdf",
+            status: "processing",
+            uploadedAt: "2026-12-11T09:00:00Z",
+          },
+          {
+            id: crypto.randomUUID(),
+            fileName: "indexed-doc.pdf",
+            format: "pdf",
+            status: "indexed",
+            uploadedAt: "2026-12-11T09:01:00Z",
+          },
+          {
+            id: crypto.randomUUID(),
+            fileName: "failed-doc.pdf",
+            format: "pdf",
+            status: "failed",
+            uploadedAt: "2026-12-11T09:02:00Z",
+          },
+        ],
+      },
+      error: undefined,
+    });
+
+    render(<DocumentsScreen />);
+
+    await waitFor(() => expect(screen.getByText("processing-doc.pdf")).toBeInTheDocument());
+    expect(screen.getByText("indexed-doc.pdf")).toBeInTheDocument();
+    expect(screen.getByText("failed-doc.pdf")).toBeInTheDocument();
+
+    expect(screen.getByText("Queued for indexing")).toBeInTheDocument();
+    expect(screen.getByText("Indexed")).toBeInTheDocument();
+    expect(screen.getByText("Failed")).toBeInTheDocument();
+  });
+
+  it("[AC-011] a document shows as indexed once indexing completes", async () => {
+    mockedGet.mockResolvedValueOnce({
+      data: {
+        documents: [
+          {
+            id: crypto.randomUUID(),
+            fileName: "sop-114.pdf",
+            format: "pdf",
+            status: "indexed",
+            uploadedAt: "2026-12-11T09:00:00Z",
+          },
+        ],
+      },
+      error: undefined,
+    });
+
+    render(<DocumentsScreen />);
+
+    await waitFor(() => expect(screen.getByText("sop-114.pdf")).toBeInTheDocument());
+    expect(screen.getByText("Indexed")).toBeInTheDocument();
+    expect(screen.queryByText("Queued for indexing")).not.toBeInTheDocument();
+    expect(screen.queryByText("Failed")).not.toBeInTheDocument();
   });
 });

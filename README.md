@@ -49,3 +49,13 @@ plain text (`.txt`) or Markdown (`.md`) file under `DOCUMENT_STORAGE_DIR` (see
 background indexing so the request never waits on parsing a large file (NFR-001).
 `GET /documents` lists every document with its current status. An unsupported
 format is rejected with the list of supported ones.
+
+### Automatic indexing (US-007)
+
+The background task queued by `POST /documents` runs `app/indexing.py`: it parses the
+stored file (PDF via `pypdf`, Word via `python-docx`, plain text/Markdown directly),
+splits the text into chunks, writes them to `document_chunks` and marks the document
+`indexed`. A file that cannot be parsed into any readable text is marked `failed`
+instead and is left with no chunks, so it is never used as a source in a chat answer
+(AC-011). Either way the request that uploaded the file never waits on this: `GET
+/documents` shows `processing` until the background job finishes (AC-012).

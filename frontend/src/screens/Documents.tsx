@@ -77,9 +77,11 @@ export default function Screen() {
   const items: ListItem[] = documents.map((doc) => ({
     id: doc.id,
     title: doc.fileName,
-    subtitle:
-      (FORMAT_LABEL[doc.format] ?? doc.format) + " · " + (STATUS_LABEL[doc.status] ?? doc.status),
+    subtitle: FORMAT_LABEL[doc.format] ?? doc.format,
     meta: doc.uploadedAt,
+    // AC-011 / AC-012: the document's current indexing status (processing, indexed or
+    // failed) is always shown alongside it in the list.
+    badge: STATUS_LABEL[doc.status] ?? doc.status,
   }));
 
   const effectiveState: "loading" | "empty" | "ready" =

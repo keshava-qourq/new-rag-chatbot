@@ -1,4 +1,8 @@
-"""Unit tests for the document upload/indexing logic (US-006)."""
+"""Unit tests for the document upload logic (US-006): format checks and storage.
+
+The indexing pipeline that used to be stubbed here now has its own module and its own
+tests: see tests/unit/test_indexing.py (US-007).
+"""
 
 from pathlib import Path
 
@@ -48,65 +52,3 @@ def test_ac009_newly_uploaded_documents_start_as_processing() -> None:
     # could never be true for a freshly uploaded document.
     assert DOCUMENT_STATUS_PROCESSING == "processing"
     assert DOCUMENT_STATUS_INDEXED != DOCUMENT_STATUS_PROCESSING
-
-
-class _FakeSessionLocal:
-    """Stands in for app.database.SessionLocal: one committed row, nothing else."""
-
-    def __init__(self, document: object) -> None:
-        self._document = document
-
-    def __call__(self) -> "_FakeSessionLocal":
-        return self
-
-    def __enter__(self) -> "_FakeSessionLocal":
-        return self
-
-    def __exit__(self, *_exc_info: object) -> None:
-        return None
-
-    def get(self, _model: object, document_id: str) -> object | None:
-        return self._document if document_id == self._document.id else None  # type: ignore[attr-defined]
-
-    def commit(self) -> None:
-        self.committed = True
-
-
-class _FakeDocument:
-    def __init__(self, document_id: str) -> None:
-        self.id = document_id
-        self.status = DOCUMENT_STATUS_PROCESSING
-
-
-def test_ac009_background_indexing_marks_the_document_indexed(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """NFR-001: the background job (not the request) flips processing to indexed."""
-    import app.database as database_module
-
-    document = _FakeDocument("doc-2")
-    fake_session_local = _FakeSessionLocal(document)
-    monkeypatch.setattr(database_module, "SessionLocal", fake_session_local)
-
-    from app.services import index_document
-
-    index_document("doc-2")
-
-    assert document.status == DOCUMENT_STATUS_INDEXED
-    assert fake_session_local.committed is True
-
-
-def test_ac009_indexing_an_unknown_document_does_nothing(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    import app.database as database_module
-
-    document = _FakeDocument("doc-3")
-    fake_session_local = _FakeSessionLocal(document)
-    monkeypatch.setattr(database_module, "SessionLocal", fake_session_local)
-
-    from app.services import index_document
-
-    index_document("some-other-id")
-
-    assert document.status == DOCUMENT_STATUS_PROCESSING
