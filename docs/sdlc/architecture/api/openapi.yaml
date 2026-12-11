@@ -2,6 +2,526 @@
 openapi: 3.1.0
 info:
   title: NEW RAG CHATBOT
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /admin/users:
+    get:
+      summary: List users and their roles. Admins only.
+      description: List users and their roles. Admins only.
+      operationId: get_admin_users
+      parameters: []
+      responses:
+        '200':
+          description: '[ { id, email, roles, is_active } ]'
+      security:
+      - bearerAuth: []
+  /admin/users/{id}/deactivate:
+    post:
+      summary: Deactivate a user and revoke all their sessions immediately. Admins
+        only.
+      description: Deactivate a user and revoke all their sessions immediately. Admins
+        only.
+      operationId: post_admin_users_id_deactivate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 'path: id'
+      responses:
+        '200':
+          description: '204'
+      security:
+      - bearerAuth: []
+  /admin/users/{id}/roles:
+    post:
+      summary: Manually assign a role to a user when the IdP supplies none. Admins
+        only.
+      description: Manually assign a role to a user when the IdP supplies none. Admins
+        only.
+      operationId: post_admin_users_id_roles
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ role_id }'
+      responses:
+        '200':
+          description: '{ user_id, role_id }'
+      security:
+      - bearerAuth: []
+  /audit:
+    get:
+      summary: Review audit records of queries, answers and document access. Authorised
+        reviewers only; read-only.
+      description: Review audit records of queries, answers and document access. Authorised
+        reviewers only; read-only.
+      operationId: get_audit
+      parameters: []
+      responses:
+        '200':
+          description: '[ { user_id, event_type, query_text, answer_text, document_ids,
+            created_at } ]'
+      security:
+      - bearerAuth: []
+  /auth/callback:
+    get:
+      summary: 'OIDC callback: validate code, map role claims, create session, return
+        opaque bearer token.'
+      description: 'OIDC callback: validate code, map role claims, create session,
+        return opaque bearer token.'
+      operationId: get_auth_callback
+      parameters: []
+      responses:
+        '200':
+          description: '{ token, user: { id, display_name, roles } }'
+  /auth/login:
+    get:
+      summary: Start OIDC sign-in; redirects the browser to Entra ID authorize URL.
+      description: Start OIDC sign-in; redirects the browser to Entra ID authorize
+        URL.
+      operationId: get_auth_login
+      parameters: []
+      responses:
+        '200':
+          description: 302 redirect to Entra ID
+  /auth/logout:
+    post:
+      summary: Revoke the current session token server-side.
+      description: Revoke the current session token server-side.
+      operationId: post_auth_logout
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: none
+      responses:
+        '200':
+          description: '204'
+      security:
+      - bearerAuth: []
+  /chat/conversations:
+    get:
+      summary: List the current user's own conversations only.
+      description: List the current user's own conversations only.
+      operationId: get_chat_conversations
+      parameters: []
+      responses:
+        '200':
+          description: '[ { id, title, created_at } ]'
+      security:
+      - bearerAuth: []
+    post:
+      summary: Create a new conversation for the current user.
+      description: Create a new conversation for the current user.
+      operationId: post_chat_conversations
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ title? }'
+      responses:
+        '200':
+          description: '{ id, title, created_at }'
+      security:
+      - bearerAuth: []
+  /chat/conversations/{id}/messages:
+    get:
+      summary: Return messages, answers and citations for the owner's conversation.
+      description: Return messages, answers and citations for the owner's conversation.
+      operationId: get_chat_conversations_id_messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '[ { role, content, citations, created_at } ]'
+      security:
+      - bearerAuth: []
+    post:
+      summary: Ask a question; streams a grounded answer with citations or an honest
+        no-answer, filtered to entitled documents, and wri
+      description: Ask a question; streams a grounded answer with citations or an
+        honest no-answer, filtered to entitled documents, and writes an audit record.
+      operationId: post_chat_conversations_id_messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ question }'
+      responses:
+        '200':
+          description: text/event-stream of answer tokens then { citations, document_ids
+            }
+      security:
+      - bearerAuth: []
+  /documents:
+    get:
+      summary: List documents with indexing status; scoped to the manager's view.
+      description: List documents with indexing status; scoped to the manager's view.
+      operationId: get_documents
+      parameters: []
+      responses:
+        '200':
+          description: '[ { id, title, file_type, status, version } ]'
+      security:
+      - bearerAuth: []
+    post:
+      summary: 'Upload a PDF/Word/text/Markdown file; stores to S3, creates document
+        (status processing) and enqueues indexing. Content '
+      description: Upload a PDF/Word/text/Markdown file; stores to S3, creates document
+        (status processing) and enqueues indexing. Content managers only.
+      operationId: post_documents
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 'multipart/form-data: file, title, role_ids[]'
+      responses:
+        '200':
+          description: '{ id, title, status }'
+      security:
+      - bearerAuth: []
+  /documents/{id}:
+    put:
+      summary: Replace a document with a new version; supersedes old content and re-indexes
+        automatically. Content managers only.
+      description: Replace a document with a new version; supersedes old content and
+        re-indexes automatically. Content managers only.
+      operationId: put_documents_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 'multipart/form-data: file'
+      responses:
+        '200':
+          description: '{ id, version, status }'
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Delete a document from S3 and remove its chunks so it is no longer
+        used in answers. Content managers only.
+      description: Delete a document from S3 and remove its chunks so it is no longer
+        used in answers. Content managers only.
+      operationId: delete_documents_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '204'
+      security:
+      - bearerAuth: []
+  /documents/{id}/entitlements:
+    post:
+      summary: Assign a document to one or more roles/teams. Admins only.
+      description: Assign a document to one or more roles/teams. Admins only.
+      operationId: post_documents_id_entitlements
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ role_ids: [uuid] }'
+      responses:
+        '200':
+          description: '{ document_id, role_ids }'
+      security:
+      - bearerAuth: []
+  /me:
+    get:
+      summary: Return the signed-in user's profile and entitlements.
+      description: Return the signed-in user's profile and entitlements.
+      operationId: get_me
+      parameters: []
+      responses:
+        '200':
+          description: '{ id, email, display_name, roles, is_admin, is_content_manager
+            }'
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    users:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        oidc_subject:
+          type: string
+        email:
+          type: string
+        display_name:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - oidc_subject
+      - email
+      - is_active
+      - created_at
+    roles:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        is_admin:
+          type: boolean
+        is_content_manager:
+          type: boolean
+        description:
+          type: string
+      required:
+      - id
+      - name
+      - is_admin
+      - is_content_manager
+    user_roles:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        role_id:
+          type: string
+          format: uuid
+        source:
+          type: string
+        assigned_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - role_id
+      - source
+      - assigned_at
+    documents:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        file_type:
+          type: string
+        s3_key:
+          type: string
+        status:
+          type: string
+        version:
+          type: integer
+        uploaded_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - title
+      - file_type
+      - s3_key
+      - status
+      - version
+      - uploaded_by
+      - created_at
+      - updated_at
+    document_entitlements:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        document_id:
+          type: string
+          format: uuid
+        role_id:
+          type: string
+          format: uuid
+      required:
+      - id
+      - document_id
+      - role_id
+    document_chunks:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        document_id:
+          type: string
+          format: uuid
+        chunk_index:
+          type: integer
+        content:
+          type: string
+        embedding:
+          type: string
+        page_ref:
+          type: string
+      required:
+      - id
+      - document_id
+      - chunk_index
+      - content
+      - embedding
+    conversations:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - created_at
+    messages:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversation_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        content:
+          type: string
+        citations:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - conversation_id
+      - role
+      - content
+      - created_at
+    sessions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        token_hash:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - token_hash
+      - expires_at
+      - created_at
+    audit_log:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        event_type:
+          type: string
+        query_text:
+          type: string
+        answer_text:
+          type: string
+        document_ids:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - event_type
+      - created_at
